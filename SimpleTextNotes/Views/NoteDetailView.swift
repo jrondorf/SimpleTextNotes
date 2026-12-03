@@ -204,8 +204,8 @@ struct NoteDetailView: View {
             .help("share_button")
             .keyboardShortcut("s", modifiers: [.command, .shift])
 
-            // Print / Export
-            moreMenu
+            exportButton
+            printButton
 
             aiButton
 
@@ -413,33 +413,33 @@ struct NoteDetailView: View {
 
     // MARK: - Print and export
 
-    /// Print and Export as Text in the toolbar. The menu bar (`NoteCommands`) owns ⌘P and
-    /// ⇧⌘E on Mac Catalyst, as it does ⌘N, so the toolbar shortcuts stay off there.
-    private var moreMenu: some View {
-        Menu {
-            Button {
-                exportNote()
-            } label: {
-                Label("export_text_button", systemImage: "square.and.arrow.down")
-            }
-            #if !targetEnvironment(macCatalyst)
-            .keyboardShortcut("e", modifiers: [.command, .shift])
-            #endif
-
-            if Self.isPrintingAvailable {
-                Button {
-                    printNote()
-                } label: {
-                    Label("print_button", systemImage: "printer")
-                }
-                #if !targetEnvironment(macCatalyst)
-                .keyboardShortcut("p", modifiers: .command)
-                #endif
-            }
+    /// Export as Text and Print in the toolbar, beside Share. The menu bar (`NoteCommands`)
+    /// owns ⇧⌘E and ⌘P on Mac Catalyst, as it does ⌘N, so the toolbar shortcuts stay off there.
+    private var exportButton: some View {
+        Button {
+            exportNote()
         } label: {
-            Label("more_button", systemImage: "ellipsis.circle")
+            Label("export_text_button", systemImage: "square.and.arrow.down")
         }
-        .help("more_button")
+        .help("export_text_button")
+        #if !targetEnvironment(macCatalyst)
+        .keyboardShortcut("e", modifiers: [.command, .shift])
+        #endif
+    }
+
+    @ViewBuilder
+    private var printButton: some View {
+        if Self.isPrintingAvailable {
+            Button {
+                printNote()
+            } label: {
+                Label("print_button", systemImage: "printer")
+            }
+            .help("print_button")
+            #if !targetEnvironment(macCatalyst)
+            .keyboardShortcut("p", modifiers: .command)
+            #endif
+        }
     }
 
     /// Saves `shareText` (the same title + content as Copy and Share) as a UTF-8 .txt file.
