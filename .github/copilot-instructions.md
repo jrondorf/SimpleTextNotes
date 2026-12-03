@@ -74,7 +74,7 @@ SimpleTextNotes/
 - Prefer computed properties for derived values (e.g., `displayedNotes`)
 - Use `.searchable()` modifier with a `searchText` state variable for search
 - Use `ContentUnavailableView` for empty or unselected states
-- Use `ShareLink` for share/export functionality
+- Use `ShareLink` for sharing (the note toolbar's Share off Catalyst is the exception: it uses `UIActivityViewController` so the sheet can offer Print)
 
 ### SwiftData Patterns
 - Define models with the `@Model` macro on a `class` (not `struct`)
@@ -211,7 +211,7 @@ Programmatic content mutations (paste and AI generation) register undo operation
 | Cmd+P | Print note |
 | Cmd+Shift+E | Export note as text file |
 
-Cmd+N is the File menu's "New Note" command (`NoteCommands` in `SimpleTextNotesApp.swift`), which replaces `WindowGroup`'s "New Window" via `CommandGroup(replacing: .newItem)`. On Mac Catalyst the menu bar handles Cmd+N before any view-level `.keyboardShortcut`, so without it Cmd+N opens a new window. The command reaches the key window through `focusedSceneValue(\.newNoteAction, …)` set in `ContentView`. File ▸ Print… (Cmd+P, replacing `.printItem`) and File ▸ Export as Text… (Cmd+Shift+E, replacing `.importExport`) work the same way through `printNoteAction` / `exportNoteAction`, published by `NoteDetailView`; the toolbar has its own Export and Print buttons beside Share (plain buttons, not a nested `Menu`, which did not work on iPhone inside the toolbar overflow). Both use `shareText` (title + content, as Copy and Share): print via `UIPrintInteractionController` + `UISimpleTextPrintFormatter`, export via `fileExporter` with the private `NoteTextDocument` (`.plainText`, UTF-8).
+Cmd+N is the File menu's "New Note" command (`NoteCommands` in `SimpleTextNotesApp.swift`), which replaces `WindowGroup`'s "New Window" via `CommandGroup(replacing: .newItem)`. On Mac Catalyst the menu bar handles Cmd+N before any view-level `.keyboardShortcut`, so without it Cmd+N opens a new window. The command reaches the key window through `focusedSceneValue(\.newNoteAction, …)` set in `ContentView`. File ▸ Print… (Cmd+P, replacing `.printItem`) and File ▸ Export as Text… (Cmd+Shift+E, replacing `.importExport`) work the same way through `printNoteAction` / `exportNoteAction`, published by `NoteDetailView`; the toolbar has no Export or Print buttons. On iPhone and iPad the toolbar's Share button presents a `UIActivityViewController` (`presentShareSheet()`, not `ShareLink`) whose items are a `NoteShareItem` (`UIActivityItemSource`: plain text, the title as Mail subject, a `<title>.txt` file for Save to Files) plus a `UIPrintInfo` and the print formatter, so the sheet offers Print and Save to Files; it is presented from an invisible `ShareSheetAnchorView` (an arrowless centered popover on iPad). Mac Catalyst keeps `ShareLink`, and the File menu covers Print and Export there. Don't put Print/Export in a toolbar `Menu`: it did not work on iPhone inside the toolbar overflow. Both use `shareText` (title + content, as Copy and Share): print via `UIPrintInteractionController` + `UISimpleTextPrintFormatter`, export via `fileExporter` with the private `NoteTextDocument` (`.plainText`, UTF-8).
 
 ## Building and Testing
 
@@ -242,7 +242,7 @@ Tests live in `SimpleTextNotesTests/SimpleTextNotesTests.swift` and use XCTest w
 | `@Observable` for AI state | `SimpleTextNotesAI`, `TitleGenerationState`, and `CloudSyncMonitor` use `@Observable` (not `ObservableObject`) |
 | `Note?` selection (not `UUID?`) | Direct model reference eliminates the need for a secondary `@Query` in ContentView to resolve the selection |
 | `@ScaledMetric` for font sizes | Editor font sizes scale with the system Dynamic Type / Accessibility setting |
-| `ShareLink` for sharing | Native system share sheet; no custom code needed |
+| `ShareLink` for sharing | Native system share sheet; no custom code needed (except the note toolbar's Share off Catalyst, which needs `UIActivityViewController` for Print) |
 | Client-side sort + filter | Simple and flexible; avoids needing multiple `@Query` instances for each sort direction |
 
 ## Localization
