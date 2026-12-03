@@ -17,7 +17,8 @@ Current release: `MARKETING_VERSION = 1.7.1`.
 SimpleTextNotes.xcodeproj/       # Single Xcode project, 3 targets (no workspace, no SPM)
 SimpleTextNotes/                 # Main app target
   SimpleTextNotesApp.swift       # @main, ModelContainer + CloudKit setup, DatabaseErrorView fallback,
-                                 #   NoteCommands (File ▸ New Note ⌘N, replaces New Window)
+                                 #   NoteCommands (File ▸ New Note ⌘N, replaces New Window;
+                                 #   Export as Text… ⇧⌘E; Print… ⌘P)
   ContentView.swift              # NavigationSplitView, environment injection, trash purge,
                                  #   share-extension import/export bridge, AI auto-title for shared notes
   CloudKitSyncMonitor.swift      # @Observable, NSPersistentCloudKitContainer event observer
@@ -25,10 +26,11 @@ SimpleTextNotes/                 # Main app target
   AI/SimpleTextNotesAI.swift     # @Observable FoundationModels wrapper + error type
   AI/TitleGenerationState.swift  # @Observable store of in-flight title-generation Tasks
   Views/NoteListView.swift       # List, search, sort, pin, trash button, iCloud indicator
-  Views/NoteDetailView.swift     # Title + TextEditor, toolbar actions, word count, AI actions
+  Views/NoteDetailView.swift     # Title + TextEditor, toolbar actions, word count, AI actions,
+                                 #   print + export as .txt (NoteTextDocument)
   Views/TrashView.swift          # Trash sheet + read-only TrashedNoteDetailView
   Views/SettingsView.swift       # Editor font style/size, Private Cloud Compute toggle (iOS 27+)
-  *.lproj/Localizable.strings    # 34 languages incl. RTL (ar/he), 83 keys each (en is source)
+  *.lproj/Localizable.strings    # 34 languages incl. RTL (ar/he), 87 keys each (en is source)
   Settings.bundle/Root.plist     # iOS Settings-app mirror of the font preferences
   Assets.xcassets/               # AppIcon (iOS + mac sizes), AccentColor
   Info.plist                     # UIBackgroundModes: remote-notification
@@ -284,7 +286,7 @@ no `project.pbxproj` edit — but they only build for locales listed in the proj
 
 ## Localization
 
-- 34 languages under `SimpleTextNotes/*.lproj/Localizable.strings`, 83 keys each; `en` is the
+- 34 languages under `SimpleTextNotes/*.lproj/Localizable.strings`, 87 keys each; `en` is the
   development language and the source of truth. `SWIFT_EMIT_LOC_STRINGS = YES`. All 34 files
   currently carry an identical key set, and every key referenced from Swift exists in it —
   keep it that way. Note that the 22 translation files share a key **order** that differs from
@@ -325,6 +327,8 @@ no `project.pbxproj` edit — but they only build for locales listed in the proj
 | ⇧⌘V | Paste clipboard (appended) |
 | ⇧⌘S | Share note |
 | ⇧⌘P | Pin / unpin |
+| ⌘P | Print note |
+| ⇧⌘E | Export note as text file |
 
 ⌘N is a menu command, not just a button shortcut: `NoteCommands` (in `SimpleTextNotesApp.swift`)
 replaces `WindowGroup`'s File ▸ New Window via `CommandGroup(replacing: .newItem)`, because on
@@ -333,6 +337,20 @@ window. It reaches the key window through `focusedSceneValue(\.newNoteAction, �
 `ContentView`. The toolbar button keeps its own ⌘N only off Catalyst
 (`#if !targetEnvironment(macCatalyst)`). Note that `#if os(macOS)` is **false** on Catalyst, and
 AppKit-only scene APIs (`Window`, `NSApplicationDelegateAdaptor`) don't exist there.
+
+File ▸ Export as Text… (⇧⌘E, replacing `.importExport`)
+and File ▸ Print… (⌘P, replacing `.printItem`) follow the same pattern: `NoteDetailView`
+publishes `exportNoteAction` / `printNoteAction` (print only when
+`UIPrintInteractionController.isPrintingAvailable`), so both are disabled with no note open,
+and the toolbar "More" menu repeats them with shortcuts only off Catalyst.
+
+Print and export both use `shareText` — title, blank line, content — the same text as Copy
+and Share. Print goes through `UIPrintInteractionController` with a
+`UISimpleTextPrintFormatter` (bold title, editor font style at a fixed 12 pt, black text so
+dark mode doesn't print white). Export uses `fileExporter` with the private
+`NoteTextDocument` (`FileDocument`, `.plainText`, UTF-8); the default file name is the title
+with `/ \ :` and newlines replaced, or "Untitled". A failed export shows `export_failed_title`;
+cancelling is silent.
 
 Programmatic content mutations (paste, AI generation) register an undo with
 `@Environment(\.undoManager)` **before** mutating `note.content`, with

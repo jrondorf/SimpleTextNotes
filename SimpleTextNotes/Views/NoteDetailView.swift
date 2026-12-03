@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import UniformTypeIdentifiers
 #if canImport(UIKit)
 import UIKit
 #elseif canImport(AppKit)
@@ -29,6 +30,9 @@ struct NoteDetailView: View {
     @State private var textCounts: NoteTextCounts?
     @State private var countTask: Task<Void, Never>?
     @State private var hasPendingTimestampUpdate: Bool = false
+    @State private var exportDocument: NoteTextDocument?
+    @State private var showExporter: Bool = false
+    @State private var exportError: String?
     @AppStorage("editorFontName") private var editorFontName: String = "system"
     @AppStorage("editorFontSize") private var editorFontSize: Double = 16.0
 
@@ -137,6 +141,9 @@ struct NoteDetailView: View {
                 .help("share_button")
                 .keyboardShortcut("s", modifiers: [.command, .shift])
 
+                // Print / Export
+                moreMenu
+
                 // AI improve
                 if SimpleTextNotesAI.isAvailable {
                     if isGenerating {
@@ -183,6 +190,29 @@ struct NoteDetailView: View {
                 .help("delete_button")
                 .keyboardShortcut(.delete, modifiers: .command)
             }
+        }
+        // Menu bar: File ▸ Export as Text… and File ▸ Print… (see `NoteCommands`).
+        .focusedSceneValue(\.exportNoteAction, exportNote)
+        .focusedSceneValue(\.printNoteAction, Self.isPrintingAvailable ? printNote : nil)
+        .fileExporter(
+            isPresented: $showExporter,
+            document: exportDocument,
+            contentType: .plainText,
+            defaultFilename: exportFilename
+        ) { result in
+            exportDocument = nil
+            if case .failure(let error) = result,
+               (error as? CocoaError)?.code != .userCancelled {
+                exportError = error.localizedDescription
+            }
+        }
+        .alert("export_failed_title", isPresented: Binding(
+            get: { exportError != nil },
+            set: { if !$0 { exportError = nil } }
+        )) {
+            Button("ok_button", role: .cancel) { }
+        } message: {
+            Text(exportError ?? "")
         }
         .alert("ai_no_content_title", isPresented: $showAINoContent) {
             Button("ok_button", role: .cancel) { }
@@ -284,6 +314,120 @@ struct NoteDetailView: View {
             textCounts = counts
         }
     }
+
+    // MARK: - Print and export
+
+    /// Print and Export as Text in the toolbar. The menu bar (`NoteCommands`) owns ⌘P and
+    /// ⇧⌘E on Mac Catalyst, as it does ⌘N, so the toolbar shortcuts stay off there.
+    private var moreMenu: some View {
+        Menu {
+            Button {
+                exportNote()
+            } label: {
+                Label("export_text_button", systemImage: "square.and.arrow.down")
+            }
+            #if !targetEnvironment(macCatalyst)
+            .keyboardShortcut("e", modifiers: [.command, .shift])
+            #endif
+
+            if Self.isPrintingAvailable {
+                Button {
+                    printNote()
+                } label: {
+                    Label("print_button", systemImage: "printer")
+                }
+                #if !targetEnvironment(macCatalyst)
+                .keyboardShortcut("p", modifiers: .command)
+                #endif
+            }
+        } label: {
+            Label("more_button", systemImage: "ellipsis.circle")
+        }
+        .help("more_button")
+    }
+
+    /// Saves `shareText` (the same title + content as Copy and Share) as a UTF-8 .txt file.
+    private func exportNote() {
+        exportDocument = NoteTextDocument(text: shareText)
+        showExporter = true
+    }
+
+    /// The note title, made safe for a file name; "Untitled" if there is none.
+    private var exportFilename: String {
+        let unsafe = CharacterSet(charactersIn: "/\\:").union(.newlines).union(.controlCharacters)
+        let cleaned = note.title
+            .components(separatedBy: unsafe)
+            .joined(separator: "-")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let name = String(cleaned.prefix(Self.maxExportFilenameLength))
+        return name.isEmpty ? String(localized: "untitled_note") : name
+    }
+
+    private static let maxExportFilenameLength = 100
+
+    private static var isPrintingAvailable: Bool {
+        #if canImport(UIKit)
+        UIPrintInteractionController.isPrintingAvailable
+        #else
+        true
+        #endif
+    }
+
+    /// Prints `shareText` with the system print panel: the title in bold, then the content,
+    /// in the editor's font style. Always black text, so dark mode doesn't print white.
+    private func printNote() {
+        #if canImport(UIKit)
+        let printInfo = UIPrintInfo(dictionary: nil)
+        printInfo.outputType = .general
+        printInfo.jobName = note.title.isEmpty ? String(localized: "untitled_note") : note.title
+
+        let formatter = UISimpleTextPrintFormatter(attributedText: printableText)
+        formatter.perPageContentInsets = UIEdgeInsets(top: 72, left: 72, bottom: 72, right: 72)
+
+        let controller = UIPrintInteractionController.shared
+        controller.printInfo = printInfo
+        controller.printFormatter = formatter
+        _ = controller.present(animated: true, completionHandler: nil)
+        #elseif canImport(AppKit)
+        let textView = NSTextView(frame: NSRect(x: 0, y: 0, width: 468, height: 648))
+        textView.string = shareText
+        NSPrintOperation(view: textView).run()
+        #endif
+    }
+
+    #if canImport(UIKit)
+    private static let printBodySize: CGFloat = 12
+    private static let printTitleSize: CGFloat = 16
+
+    private var printableText: NSAttributedString {
+        let text = NSMutableAttributedString()
+        if !note.title.isEmpty {
+            text.append(NSAttributedString(string: note.title + (note.content.isEmpty ? "" : "\n\n"), attributes: [
+                .font: printFont(size: Self.printTitleSize, weight: .bold),
+                .foregroundColor: UIColor.black,
+            ]))
+        }
+        text.append(NSAttributedString(string: note.content, attributes: [
+            .font: printFont(size: Self.printBodySize, weight: .regular),
+            .foregroundColor: UIColor.black,
+        ]))
+        return text
+    }
+
+    /// The editor's font style (system / monospaced / serif) at a fixed print size:
+    /// paper doesn't follow Dynamic Type.
+    private func printFont(size: CGFloat, weight: UIFont.Weight) -> UIFont {
+        let base = UIFont.systemFont(ofSize: size, weight: weight)
+        let design: UIFontDescriptor.SystemDesign
+        switch editorFontName {
+        case "monospaced": design = .monospaced
+        case "serif":      design = .serif
+        default:           design = .default
+        }
+        guard let descriptor = base.fontDescriptor.withDesign(design) else { return base }
+        return UIFont(descriptor: descriptor, size: size)
+    }
+    #endif
 
     // MARK: - Clipboard
 
@@ -417,5 +561,30 @@ private struct NoteTextCounts: Equatable, Sendable {
             }
         }
         return NoteTextCounts(words: words, characters: characters)
+    }
+}
+
+// MARK: - NoteTextDocument
+
+/// A note as a plain-text file, for `fileExporter`.
+private struct NoteTextDocument: FileDocument, Sendable {
+    static let readableContentTypes: [UTType] = [.plainText]
+
+    let text: String
+
+    init(text: String) {
+        self.text = text
+    }
+
+    init(configuration: ReadConfiguration) throws {
+        guard let data = configuration.file.regularFileContents,
+              let text = String(data: data, encoding: .utf8) else {
+            throw CocoaError(.fileReadCorruptFile)
+        }
+        self.text = text
+    }
+
+    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
+        FileWrapper(regularFileWithContents: Data(text.utf8))
     }
 }

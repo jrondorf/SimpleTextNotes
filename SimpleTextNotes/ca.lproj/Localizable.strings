@@ -246,3 +246,15 @@
 
 /* Help text for the AI button when Private Cloud Compute is used. Apple Intelligence and Private Cloud Compute are Apple product names; do not translate them. */
 "ai_improve_pcc_help" = "Millora el contingut de la nota amb l'Apple Intelligence a Private Cloud Compute";
+
+/* Menu item and toolbar menu item that prints the note (opens the print dialog) */
+"print_button" = "Imprimeix…";
+
+/* Menu item and toolbar menu item that saves the note as a plain-text file */
+"export_text_button" = "Exporta com a text…";
+
+/* Label and help text for the toolbar menu holding Print and Export */
+"more_button" = "Més";
+
+/* Title of the alert shown when saving the note as a text file failed */
+"export_failed_title" = "No s'ha pogut exportar";
