@@ -30,7 +30,7 @@ SimpleTextNotes/                 # Main app target
                                  #   print + export as .txt (NoteTextDocument)
   Views/TrashView.swift          # Trash sheet + read-only TrashedNoteDetailView
   Views/SettingsView.swift       # Editor font style/size, Private Cloud Compute toggle (iOS 27+)
-  *.lproj/Localizable.strings    # 34 languages incl. RTL (ar/he), 87 keys each (en is source)
+  *.lproj/Localizable.strings    # 34 languages incl. RTL (ar/he), 86 keys each (en is source)
   Settings.bundle/Root.plist     # iOS Settings-app mirror of the font preferences
   Assets.xcassets/               # AppIcon (iOS + mac sizes), AccentColor
   Info.plist                     # UIBackgroundModes: remote-notification
@@ -286,7 +286,7 @@ no `project.pbxproj` edit — but they only build for locales listed in the proj
 
 ## Localization
 
-- 34 languages under `SimpleTextNotes/*.lproj/Localizable.strings`, 87 keys each; `en` is the
+- 34 languages under `SimpleTextNotes/*.lproj/Localizable.strings`, 86 keys each; `en` is the
   development language and the source of truth. `SWIFT_EMIT_LOC_STRINGS = YES`. All 34 files
   currently carry an identical key set, and every key referenced from Swift exists in it —
   keep it that way. Note that the 22 translation files share a key **order** that differs from
@@ -342,7 +342,9 @@ File ▸ Export as Text… (⇧⌘E, replacing `.importExport`)
 and File ▸ Print… (⌘P, replacing `.printItem`) follow the same pattern: `NoteDetailView`
 publishes `exportNoteAction` / `printNoteAction` (print only when
 `UIPrintInteractionController.isPrintingAvailable`), so both are disabled with no note open,
-and the toolbar "More" menu repeats them with shortcuts only off Catalyst.
+and the toolbar has its own Export and Print buttons (beside Share) that repeat them with
+shortcuts only off Catalyst. Keep them as plain toolbar buttons: a `Menu` nested in the toolbar
+did not work on iPhone, where the toolbar already overflows into the system "…" menu.
 
 Print and export both use `shareText` — title, blank line, content — the same text as Copy
 and Share. Print goes through `UIPrintInteractionController` with a
