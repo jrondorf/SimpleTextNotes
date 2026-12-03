@@ -342,9 +342,21 @@ File ▸ Export as Text… (⇧⌘E, replacing `.importExport`)
 and File ▸ Print… (⌘P, replacing `.printItem`) follow the same pattern: `NoteDetailView`
 publishes `exportNoteAction` / `printNoteAction` (print only when
 `UIPrintInteractionController.isPrintingAvailable`), so both are disabled with no note open,
-and the toolbar has its own Export and Print buttons (beside Share) that repeat them with
-shortcuts only off Catalyst. Keep them as plain toolbar buttons: a `Menu` nested in the toolbar
-did not work on iPhone, where the toolbar already overflows into the system "…" menu.
+and the toolbar has no Export or Print buttons of its own.
+
+**Share** is where iPhone and iPad users print and save. Off Catalyst the toolbar's Share button
+presents a `UIActivityViewController` (`presentShareSheet()`) instead of using `ShareLink`,
+because `ShareLink` only takes `Transferable` items and plain text isn't printable, so its
+sheet has no Print. The activity items are a `NoteShareItem` (`UIActivityItemSource`: plain
+text for every activity, the title as Mail's subject, and for Save to Files —
+`com.apple.DocumentManagerUICore.SaveToFiles`, no public constant — a temporary
+`<exportFilename>.txt` so the saved file is named after the note) plus a `UIPrintInfo` and the
+same `UISimpleTextPrintFormatter` `printNote()` uses, which adds Print. The sheet is presented
+from an invisible `ShareSheetAnchorView` behind the editor; on iPad it is an arrowless popover
+centered over the note, since SwiftUI doesn't expose the toolbar button's frame. Mac Catalyst
+keeps `ShareLink` (its share menu offers neither Print nor Save), and the File menu covers both
+there. Don't move Print or Export back into a toolbar `Menu`: a menu nested in the toolbar did
+not work on iPhone, where the toolbar already overflows into the system "…" menu.
 
 Print and export both use `shareText` — title, blank line, content — the same text as Copy
 and Share. Print goes through `UIPrintInteractionController` with a
@@ -377,7 +389,8 @@ toolbar for the rest of the session; a new in-flight event cancels that pending 
   growing a `body`. Shared `DateFormatter`s are `private static let` on the view.
 - Platform branches use `#if canImport(UIKit) / #elseif canImport(AppKit)` for framework types
   and `#if os(iOS)` for iOS-only modifiers such as `.navigationBarTitleDisplayMode`.
-- `ContentUnavailableView` for empty states, `ShareLink` for sharing.
+- `ContentUnavailableView` for empty states, `ShareLink` for sharing — except the note
+  toolbar's Share off Catalyst, which needs `UIActivityViewController` for Print (see above).
 
 ### Do not
 

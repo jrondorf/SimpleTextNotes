@@ -33,6 +33,9 @@ struct NoteDetailView: View {
     @State private var exportDocument: NoteTextDocument?
     @State private var showExporter: Bool = false
     @State private var exportError: String?
+    #if canImport(UIKit) && !targetEnvironment(macCatalyst)
+    @State private var shareSheetAnchor = ShareSheetAnchor()
+    #endif
     @AppStorage("editorFontName") private var editorFontName: String = "system"
     @AppStorage("editorFontSize") private var editorFontSize: Double = 16.0
 
@@ -165,6 +168,10 @@ struct NoteDetailView: View {
             .task { scheduleCountUpdate(after: nil) }
             .onDisappear { editorDidDisappear() }
             .toolbar { toolbarContent }
+            #if canImport(UIKit) && !targetEnvironment(macCatalyst)
+            // The view the share sheet is presented from (see `presentShareSheet()`).
+            .background { ShareSheetAnchorView(anchor: shareSheetAnchor) }
+            #endif
     }
 
     /// Flush pending work and, if the note has no title, start generating one.
@@ -197,15 +204,7 @@ struct NoteDetailView: View {
         ToolbarItemGroup(placement: .primaryAction) {
             pinButton
 
-            // Share
-            ShareLink(item: shareText) {
-                Label("share_button", systemImage: "square.and.arrow.up")
-            }
-            .help("share_button")
-            .keyboardShortcut("s", modifiers: [.command, .shift])
-
-            exportButton
-            printButton
+            shareButton
 
             aiButton
 
@@ -413,34 +412,41 @@ struct NoteDetailView: View {
 
     // MARK: - Print and export
 
-    /// Export as Text and Print in the toolbar, beside Share. The menu bar (`NoteCommands`)
-    /// owns ⇧⌘E and ⌘P on Mac Catalyst, as it does ⌘N, so the toolbar shortcuts stay off there.
-    private var exportButton: some View {
+    /// Share. On iPhone and iPad it opens the UIKit share sheet, which also offers Print and
+    /// Save to Files, so the toolbar needs no buttons of its own for them. Mac Catalyst keeps
+    /// `ShareLink`: its share menu has neither, and File ▸ Print… / Export as Text… cover both.
+    @ViewBuilder
+    private var shareButton: some View {
+        #if canImport(UIKit) && !targetEnvironment(macCatalyst)
         Button {
-            exportNote()
+            presentShareSheet()
         } label: {
-            Label("export_text_button", systemImage: "square.and.arrow.down")
+            Label("share_button", systemImage: "square.and.arrow.up")
         }
-        .help("export_text_button")
-        #if !targetEnvironment(macCatalyst)
-        .keyboardShortcut("e", modifiers: [.command, .shift])
+        .help("share_button")
+        .keyboardShortcut("s", modifiers: [.command, .shift])
+        #else
+        ShareLink(item: shareText) {
+            Label("share_button", systemImage: "square.and.arrow.up")
+        }
+        .help("share_button")
+        .keyboardShortcut("s", modifiers: [.command, .shift])
         #endif
     }
 
-    @ViewBuilder
-    private var printButton: some View {
+    #if canImport(UIKit) && !targetEnvironment(macCatalyst)
+    /// `ShareLink` can only share `Transferable` items, and plain text isn't printable, so its
+    /// sheet has no Print. Sharing a print formatter next to the text adds Print, formatted
+    /// exactly like `printNote()`; every other activity ignores the formatter.
+    private func presentShareSheet() {
+        var items: [Any] = [NoteShareItem(text: shareText, subject: note.title, filename: exportFilename)]
         if Self.isPrintingAvailable {
-            Button {
-                printNote()
-            } label: {
-                Label("print_button", systemImage: "printer")
-            }
-            .help("print_button")
-            #if !targetEnvironment(macCatalyst)
-            .keyboardShortcut("p", modifiers: .command)
-            #endif
+            items.append(makePrintInfo())
+            items.append(makePrintFormatter())
         }
+        shareSheetAnchor.present(activityItems: items)
     }
+    #endif
 
     /// Saves `shareText` (the same title + content as Copy and Share) as a UTF-8 .txt file.
     private func exportNote() {
@@ -473,16 +479,9 @@ struct NoteDetailView: View {
     /// in the editor's font style. Always black text, so dark mode doesn't print white.
     private func printNote() {
         #if canImport(UIKit)
-        let printInfo = UIPrintInfo(dictionary: nil)
-        printInfo.outputType = .general
-        printInfo.jobName = note.title.isEmpty ? String(localized: "untitled_note") : note.title
-
-        let formatter = UISimpleTextPrintFormatter(attributedText: printableText)
-        formatter.perPageContentInsets = UIEdgeInsets(top: 72, left: 72, bottom: 72, right: 72)
-
         let controller = UIPrintInteractionController.shared
-        controller.printInfo = printInfo
-        controller.printFormatter = formatter
+        controller.printInfo = makePrintInfo()
+        controller.printFormatter = makePrintFormatter()
         _ = controller.present(animated: true, completionHandler: nil)
         #elseif canImport(AppKit)
         let textView = NSTextView(frame: NSRect(x: 0, y: 0, width: 468, height: 648))
@@ -494,6 +493,22 @@ struct NoteDetailView: View {
     #if canImport(UIKit)
     private static let printBodySize: CGFloat = 12
     private static let printTitleSize: CGFloat = 16
+    private static let printPageInset: CGFloat = 72
+
+    private func makePrintInfo() -> UIPrintInfo {
+        let printInfo = UIPrintInfo(dictionary: nil)
+        printInfo.outputType = .general
+        printInfo.jobName = navigationTitleText
+        return printInfo
+    }
+
+    /// A new formatter each time: a print formatter can only belong to one print job.
+    private func makePrintFormatter() -> UISimpleTextPrintFormatter {
+        let formatter = UISimpleTextPrintFormatter(attributedText: printableText)
+        let inset = Self.printPageInset
+        formatter.perPageContentInsets = UIEdgeInsets(top: inset, left: inset, bottom: inset, right: inset)
+        return formatter
+    }
 
     private var printableText: NSAttributedString {
         let text = NSMutableAttributedString()
@@ -659,6 +674,107 @@ private struct NoteTextCounts: Equatable, Sendable {
         return NoteTextCounts(words: words, characters: characters)
     }
 }
+
+#if canImport(UIKit) && !targetEnvironment(macCatalyst)
+
+// MARK: - Share sheet
+
+/// Holds the UIView the share sheet is presented from. A plain reference box, not
+/// `@Observable`: nothing on screen depends on it.
+@MainActor
+private final class ShareSheetAnchor {
+    weak var view: UIView?
+
+    /// Presents the share sheet over whatever the window currently shows. On iPad it opens
+    /// as a popover centered over the note, without an arrow: SwiftUI doesn't expose the
+    /// toolbar button's frame, and an arrow pointing at the wrong button looks broken.
+    func present(activityItems: [Any]) {
+        guard let view, let presenter = Self.topViewController(of: view.window) else { return }
+        let controller = UIActivityViewController(activityItems: activityItems, applicationActivities: nil)
+        if let popover = controller.popoverPresentationController {
+            popover.sourceView = view
+            popover.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.midY, width: 0, height: 0)
+            popover.permittedArrowDirections = []
+        }
+        presenter.present(controller, animated: true)
+    }
+
+    private static func topViewController(of window: UIWindow?) -> UIViewController? {
+        var controller = window?.rootViewController
+        while let presented = controller?.presentedViewController, !presented.isBeingDismissed {
+            controller = presented
+        }
+        return controller
+    }
+}
+
+/// An invisible view behind the note that registers itself with a `ShareSheetAnchor`.
+private struct ShareSheetAnchorView: UIViewRepresentable {
+    let anchor: ShareSheetAnchor
+
+    func makeUIView(context: Context) -> UIView {
+        let view = UIView()
+        view.isUserInteractionEnabled = false
+        anchor.view = view
+        return view
+    }
+
+    func updateUIView(_ uiView: UIView, context: Context) {
+        anchor.view = uiView
+    }
+}
+
+/// The note's text for the share sheet. Every activity gets plain text, as with `ShareLink`,
+/// except Save to Files, which gets a .txt file named after the note (otherwise iOS names
+/// the file generically). Mail also gets the title as its subject.
+private final class NoteShareItem: NSObject, UIActivityItemSource {
+    /// The system's Save to Files activity; it has no public constant.
+    private static let saveToFilesActivity = UIActivity.ActivityType("com.apple.DocumentManagerUICore.SaveToFiles")
+
+    private let text: String
+    private let subject: String
+    private let filename: String
+
+    init(text: String, subject: String, filename: String) {
+        self.text = text
+        self.subject = subject
+        self.filename = filename
+    }
+
+    func activityViewControllerPlaceholderItem(_ activityViewController: UIActivityViewController) -> Any {
+        text
+    }
+
+    func activityViewController(_ activityViewController: UIActivityViewController,
+                                itemForActivityType activityType: UIActivity.ActivityType?) -> Any? {
+        if activityType == Self.saveToFilesActivity, let fileURL = writeTemporaryFile() {
+            return fileURL
+        }
+        return text
+    }
+
+    func activityViewController(_ activityViewController: UIActivityViewController,
+                                subjectForActivityType activityType: UIActivity.ActivityType?) -> String {
+        subject
+    }
+
+    /// Writes the text as UTF-8 to `<tmp>/<UUID>/<filename>.txt`. Falls back to plain text
+    /// (a generically named file) if that fails.
+    private func writeTemporaryFile() -> URL? {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let fileURL = directory.appendingPathComponent(filename).appendingPathExtension("txt")
+        do {
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            try Data(text.utf8).write(to: fileURL, options: .atomic)
+            return fileURL
+        } catch {
+            return nil
+        }
+    }
+}
+
+#endif
 
 // MARK: - NoteTextDocument
 
