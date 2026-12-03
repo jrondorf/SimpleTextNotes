@@ -64,7 +64,46 @@ struct NoteDetailView: View {
         pccConsent == .granted && SimpleTextNotesAI.isPrivateCloudComputeSupported
     }
 
+    // The view is built in stages (editor → toolbar and lifecycle → export and print →
+    // alerts) because one long modifier chain is too much for the Swift type checker.
     var body: some View {
+        editorWithExport
+            .alert("ai_no_content_title", isPresented: $showAINoContent) {
+                Button("ok_button", role: .cancel) { }
+            } message: {
+                Text("ai_no_content_message")
+            }
+            .alert("ai_generation_failed_title", isPresented: aiErrorIsPresented) {
+                aiErrorActions
+            } message: {
+                aiErrorMessage
+            }
+            .alert("ai_pcc_quota_title", isPresented: $showPCCQuotaNotice) {
+                pccQuotaNoticeActions
+            } message: {
+                Text("ai_pcc_quota_fallback_message")
+            }
+            .alert("delete_note_alert_title", isPresented: $showDeleteConfirmation) {
+                Button("move_to_trash_button", role: .destructive) {
+                    moveToTrash()
+                }
+                Button("cancel_button", role: .cancel) { }
+            } message: {
+                Text("delete_note_alert_message")
+            }
+            .alert("paste_from_clipboard_alert_title", isPresented: $showPasteConfirmation) {
+                Button("paste_alert_action", role: .destructive) {
+                    pasteFromClipboard()
+                }
+                Button("cancel_button", role: .cancel) { }
+            } message: {
+                Text("paste_clipboard_message")
+            }
+    }
+
+    // MARK: - Editor
+
+    private var editor: some View {
         VStack(spacing: 0) {
             TextField("note_title_placeholder", text: $note.title)
                 .font(.title2.bold())
@@ -80,182 +119,239 @@ struct NoteDetailView: View {
 
             Divider()
 
-            // Word / character count footer
-            HStack {
-                if usesPrivateCloudCompute {
-                    privateCloudComputeNote
-                }
-                Spacer()
-                Text(String(format: String(localized: "word_count_format"),
-                            textCounts?.words ?? 0, textCounts?.characters ?? 0))
-                    .font(.caption2)
-                    .foregroundStyle(.tertiary)
-                    .layoutPriority(1)
-                    // Keep the footer's height while the first count runs, without flashing "0 words".
-                    .opacity(textCounts == nil ? 0 : 1)
+            footer
+        }
+    }
+
+    /// Word / character count footer.
+    private var footer: some View {
+        HStack {
+            if usesPrivateCloudCompute {
+                privateCloudComputeNote
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 6)
+            Spacer()
+            Text(wordCountText)
+                .font(.caption2)
+                .foregroundStyle(.tertiary)
+                .layoutPriority(1)
+                // Keep the footer's height while the first count runs, without flashing "0 words".
+                .opacity(textCounts == nil ? 0 : 1)
         }
-        .navigationTitle(note.title.isEmpty ? String(localized: "untitled_note") : note.title)
-        #if os(iOS)
-        .navigationBarTitleDisplayMode(.inline)
-        #endif
-        .onChange(of: note.title)   { scheduleTimestampUpdate() }
-        .onChange(of: note.content) {
-            scheduleTimestampUpdate()
-            scheduleCountUpdate(after: Self.countDebounceInterval)
-        }
-        .task { scheduleCountUpdate(after: nil) }
-        .onDisappear {
-            commitTimestampUpdate()
-            countTask?.cancel()
-            countTask = nil
-            guard note.title.isEmpty else { return }
-            let noteID = note.id
-            let isAvailable = SimpleTextNotesAI.isAvailable
-            let task = Task {
-                defer {
-                    Task { @MainActor in titleGenerationState.markDone(noteID) }
-                }
-                await generateTitle()
+        .padding(.horizontal, 16)
+        .padding(.vertical, 6)
+    }
+
+    private var wordCountText: String {
+        let words: Int = textCounts?.words ?? 0
+        let characters: Int = textCounts?.characters ?? 0
+        return String(format: String(localized: "word_count_format"), words, characters)
+    }
+
+    private var navigationTitleText: String {
+        note.title.isEmpty ? String(localized: "untitled_note") : note.title
+    }
+
+    private var editorWithToolbar: some View {
+        editor
+            .navigationTitle(navigationTitleText)
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+            .onChange(of: note.title) { scheduleTimestampUpdate() }
+            .onChange(of: note.content) {
+                scheduleTimestampUpdate()
+                scheduleCountUpdate(after: Self.countDebounceInterval)
             }
-            titleGenerationState.startTask(task, for: noteID, showIndicator: isAvailable)
+            .task { scheduleCountUpdate(after: nil) }
+            .onDisappear { editorDidDisappear() }
+            .toolbar { toolbarContent }
+    }
+
+    /// Flush pending work and, if the note has no title, start generating one.
+    private func editorDidDisappear() {
+        commitTimestampUpdate()
+        countTask?.cancel()
+        countTask = nil
+        guard note.title.isEmpty else { return }
+        let noteID = note.id
+        let isAvailable = SimpleTextNotesAI.isAvailable
+        let task = Task {
+            defer {
+                Task { @MainActor in titleGenerationState.markDone(noteID) }
+            }
+            await generateTitle()
         }
-        .toolbar {
-            ToolbarItemGroup(placement: .primaryAction) {
-                // Pin / Unpin
+        titleGenerationState.startTask(task, for: noteID, showIndicator: isAvailable)
+    }
+
+    private func moveToTrash() {
+        selectedNote = nil
+        note.deletedAt = Date()
+        note.isTrashed = true
+    }
+
+    // MARK: - Toolbar
+
+    @ToolbarContentBuilder
+    private var toolbarContent: some ToolbarContent {
+        ToolbarItemGroup(placement: .primaryAction) {
+            pinButton
+
+            // Share
+            ShareLink(item: shareText) {
+                Label("share_button", systemImage: "square.and.arrow.up")
+            }
+            .help("share_button")
+            .keyboardShortcut("s", modifiers: [.command, .shift])
+
+            // Print / Export
+            moreMenu
+
+            aiButton
+
+            // Copy
+            Button {
+                copyToClipboard()
+            } label: {
+                Label("copy_button", systemImage: "doc.on.doc")
+            }
+            .help("copy_button")
+            .keyboardShortcut("c", modifiers: [.command, .shift])
+
+            // Paste
+            Button {
+                showPasteConfirmation = true
+            } label: {
+                Label("paste_button", systemImage: "doc.on.clipboard")
+            }
+            .help("paste_button")
+            .keyboardShortcut("v", modifiers: [.command, .shift])
+
+            // Delete
+            Button(role: .destructive) {
+                showDeleteConfirmation = true
+            } label: {
+                Label("delete_button", systemImage: "trash")
+            }
+            .help("delete_button")
+            .keyboardShortcut(.delete, modifiers: .command)
+        }
+    }
+
+    private var pinButton: some View {
+        let titleKey: LocalizedStringKey = note.isPinned ? "unpin_note_button" : "pin_note_button"
+        let systemImage: String = note.isPinned ? "pin.slash.fill" : "pin"
+        return Button {
+            note.isPinned.toggle()
+        } label: {
+            Label(titleKey, systemImage: systemImage)
+        }
+        .help(titleKey)
+        .keyboardShortcut("p", modifiers: [.command, .shift])
+    }
+
+    @ViewBuilder
+    private var aiButton: some View {
+        if SimpleTextNotesAI.isAvailable {
+            if isGenerating {
+                ProgressView()
+            } else {
                 Button {
-                    note.isPinned.toggle()
+                    improveWithAI()
                 } label: {
-                    Label(note.isPinned ? "unpin_note_button" : "pin_note_button",
-                          systemImage: note.isPinned ? "pin.slash.fill" : "pin")
+                    Label("ai_button", systemImage: "sparkles")
                 }
-                .help(note.isPinned ? "unpin_note_button" : "pin_note_button")
-                .keyboardShortcut("p", modifiers: [.command, .shift])
-
-                // Share
-                ShareLink(item: shareText) {
-                    Label("share_button", systemImage: "square.and.arrow.up")
-                }
-                .help("share_button")
-                .keyboardShortcut("s", modifiers: [.command, .shift])
-
-                // Print / Export
-                moreMenu
-
-                // AI improve
-                if SimpleTextNotesAI.isAvailable {
-                    if isGenerating {
-                        ProgressView()
-                    } else {
-                        Button {
-                            let content = note.content.trimmingCharacters(in: .whitespacesAndNewlines)
-                            if content.isEmpty {
-                                showAINoContent = true
-                            } else {
-                                Task { await generateContent() }
-                            }
-                        } label: {
-                            Label("ai_button", systemImage: "sparkles")
-                        }
-                        .help(usesPrivateCloudCompute ? "ai_improve_pcc_help" : "ai_improve_help")
-                    }
-                }
-
-                // Copy
-                Button {
-                    copyToClipboard()
-                } label: {
-                    Label("copy_button", systemImage: "doc.on.doc")
-                }
-                .help("copy_button")
-                .keyboardShortcut("c", modifiers: [.command, .shift])
-
-                // Paste
-                Button {
-                    showPasteConfirmation = true
-                } label: {
-                    Label("paste_button", systemImage: "doc.on.clipboard")
-                }
-                .help("paste_button")
-                .keyboardShortcut("v", modifiers: [.command, .shift])
-
-                // Delete
-                Button(role: .destructive) {
-                    showDeleteConfirmation = true
-                } label: {
-                    Label("delete_button", systemImage: "trash")
-                }
-                .help("delete_button")
-                .keyboardShortcut(.delete, modifiers: .command)
+                .help(aiButtonHelp)
             }
         }
-        // Menu bar: File ▸ Export as Text… and File ▸ Print… (see `NoteCommands`).
-        .focusedSceneValue(\.exportNoteAction, exportNote)
-        .focusedSceneValue(\.printNoteAction, Self.isPrintingAvailable ? printNote : nil)
-        .fileExporter(
-            isPresented: $showExporter,
-            document: exportDocument,
-            contentType: .plainText,
-            defaultFilename: exportFilename
-        ) { result in
-            exportDocument = nil
-            if case .failure(let error) = result,
-               (error as? CocoaError)?.code != .userCancelled {
-                exportError = error.localizedDescription
-            }
+    }
+
+    private var aiButtonHelp: LocalizedStringKey {
+        usesPrivateCloudCompute ? "ai_improve_pcc_help" : "ai_improve_help"
+    }
+
+    private func improveWithAI() {
+        let content = note.content.trimmingCharacters(in: .whitespacesAndNewlines)
+        if content.isEmpty {
+            showAINoContent = true
+        } else {
+            Task { await generateContent() }
         }
-        .alert("export_failed_title", isPresented: Binding(
+    }
+
+    // MARK: - Export and print wiring
+
+    /// Print for the menu bar, or nil (menu item disabled) where printing isn't available.
+    private var printAction: (@MainActor () -> Void)? {
+        guard Self.isPrintingAvailable else { return nil }
+        return { printNote() }
+    }
+
+    private var exportAction: @MainActor () -> Void {
+        { exportNote() }
+    }
+
+    private var editorWithExport: some View {
+        editorWithToolbar
+            // Menu bar: File ▸ Export as Text… and File ▸ Print… (see `NoteCommands`).
+            .focusedSceneValue(\.exportNoteAction, exportAction)
+            .focusedSceneValue(\.printNoteAction, printAction)
+            .fileExporter(
+                isPresented: $showExporter,
+                document: exportDocument,
+                contentType: .plainText,
+                defaultFilename: exportFilename,
+                onCompletion: handleExportResult
+            )
+            .alert("export_failed_title", isPresented: exportErrorIsPresented) {
+                Button("ok_button", role: .cancel) { }
+            } message: {
+                Text(exportError ?? "")
+            }
+    }
+
+    private func handleExportResult(_ result: Result<URL, Error>) {
+        exportDocument = nil
+        guard case .failure(let error) = result else { return }
+        if (error as? CocoaError)?.code == .userCancelled { return }
+        exportError = error.localizedDescription
+    }
+
+    // MARK: - Alert helpers
+
+    private var exportErrorIsPresented: Binding<Bool> {
+        Binding(
             get: { exportError != nil },
             set: { if !$0 { exportError = nil } }
-        )) {
-            Button("ok_button", role: .cancel) { }
-        } message: {
-            Text(exportError ?? "")
-        }
-        .alert("ai_no_content_title", isPresented: $showAINoContent) {
-            Button("ok_button", role: .cancel) { }
-        } message: {
-            Text("ai_no_content_message")
-        }
-        .alert("ai_generation_failed_title", isPresented: Binding(
+        )
+    }
+
+    private var aiErrorIsPresented: Binding<Bool> {
+        Binding(
             get: { aiError != nil },
             set: { if !$0 { aiError = nil } }
-        )) {
-            if pccQuotaLimitReached && SimpleTextNotesAI.canShowQuotaLimitIncreaseOptions {
-                Button("ai_pcc_quota_options_button") { SimpleTextNotesAI.showQuotaLimitIncreaseOptions() }
-            }
-            Button("ok_button", role: .cancel) { }
-        } message: {
-            if let msg = aiError { Text(msg) } else { Text("ai_generation_failed_message") }
+        )
+    }
+
+    @ViewBuilder
+    private var aiErrorActions: some View {
+        if pccQuotaLimitReached && SimpleTextNotesAI.canShowQuotaLimitIncreaseOptions {
+            Button("ai_pcc_quota_options_button") { SimpleTextNotesAI.showQuotaLimitIncreaseOptions() }
         }
-        .alert("ai_pcc_quota_title", isPresented: $showPCCQuotaNotice) {
-            if SimpleTextNotesAI.canShowQuotaLimitIncreaseOptions {
-                Button("ai_pcc_quota_options_button") { SimpleTextNotesAI.showQuotaLimitIncreaseOptions() }
-            }
-            Button("ok_button", role: .cancel) { }
-        } message: {
-            Text("ai_pcc_quota_fallback_message")
+        Button("ok_button", role: .cancel) { }
+    }
+
+    @ViewBuilder
+    private var aiErrorMessage: some View {
+        if let msg = aiError { Text(msg) } else { Text("ai_generation_failed_message") }
+    }
+
+    @ViewBuilder
+    private var pccQuotaNoticeActions: some View {
+        if SimpleTextNotesAI.canShowQuotaLimitIncreaseOptions {
+            Button("ai_pcc_quota_options_button") { SimpleTextNotesAI.showQuotaLimitIncreaseOptions() }
         }
-        .alert("delete_note_alert_title", isPresented: $showDeleteConfirmation) {
-            Button("move_to_trash_button", role: .destructive) {
-                selectedNote = nil
-                note.deletedAt = Date()
-                note.isTrashed = true
-            }
-            Button("cancel_button", role: .cancel) { }
-        } message: {
-            Text("delete_note_alert_message")
-        }
-        .alert("paste_from_clipboard_alert_title", isPresented: $showPasteConfirmation) {
-            Button("paste_alert_action", role: .destructive) {
-                pasteFromClipboard()
-            }
-            Button("cancel_button", role: .cancel) { }
-        } message: {
-            Text("paste_clipboard_message")
-        }
+        Button("ok_button", role: .cancel) { }
     }
 
     // MARK: - Private Cloud Compute note
