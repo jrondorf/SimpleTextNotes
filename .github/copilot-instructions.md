@@ -208,8 +208,10 @@ Programmatic content mutations (paste and AI generation) register undo operation
 | Cmd+Shift+V | Paste from clipboard (append) |
 | Cmd+Shift+S | Share note |
 | Cmd+Shift+P | Pin / Unpin note |
+| Cmd+P | Print note |
+| Cmd+Shift+E | Export note as text file |
 
-Cmd+N is the File menu's "New Note" command (`NoteCommands` in `SimpleTextNotesApp.swift`), which replaces `WindowGroup`'s "New Window" via `CommandGroup(replacing: .newItem)`. On Mac Catalyst the menu bar handles Cmd+N before any view-level `.keyboardShortcut`, so without it Cmd+N opens a new window. The command reaches the key window through `focusedSceneValue(\.newNoteAction, …)` set in `ContentView`.
+Cmd+N is the File menu's "New Note" command (`NoteCommands` in `SimpleTextNotesApp.swift`), which replaces `WindowGroup`'s "New Window" via `CommandGroup(replacing: .newItem)`. On Mac Catalyst the menu bar handles Cmd+N before any view-level `.keyboardShortcut`, so without it Cmd+N opens a new window. The command reaches the key window through `focusedSceneValue(\.newNoteAction, …)` set in `ContentView`. File ▸ Print… (Cmd+P, replacing `.printItem`) and File ▸ Export as Text… (Cmd+Shift+E, replacing `.importExport`) work the same way through `printNoteAction` / `exportNoteAction`, published by `NoteDetailView`; the toolbar's "More" menu repeats them. Both use `shareText` (title + content, as Copy and Share): print via `UIPrintInteractionController` + `UISimpleTextPrintFormatter`, export via `fileExporter` with the private `NoteTextDocument` (`.plainText`, UTF-8).
 
 ## Building and Testing
 
@@ -245,7 +247,7 @@ Tests live in `SimpleTextNotesTests/SimpleTextNotesTests.swift` and use XCTest w
 
 ## Localization
 
-- 34 languages live in `SimpleTextNotes/*.lproj/Localizable.strings`, 83 keys each. `en` is the
+- 34 languages live in `SimpleTextNotes/*.lproj/Localizable.strings`, 87 keys each. `en` is the
   development language and the source of truth; every other file must carry the identical key set.
 - The share extension has its own separate table under `ShareExtension/*.lproj`, 34 locales with
   11 `share_*` keys, resolved against the appex bundle. Keys do not cross between the two tables.

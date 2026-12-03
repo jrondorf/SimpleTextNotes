@@ -41,18 +41,41 @@ private struct NewNoteActionKey: FocusedValueKey {
     typealias Value = @MainActor () -> Void
 }
 
+/// Print and export the note open in one scene's window. `NoteDetailView` publishes them,
+/// so the menu items are disabled while no note is open.
+private struct PrintNoteActionKey: FocusedValueKey {
+    typealias Value = @MainActor () -> Void
+}
+
+private struct ExportNoteActionKey: FocusedValueKey {
+    typealias Value = @MainActor () -> Void
+}
+
 extension FocusedValues {
     var newNoteAction: (@MainActor () -> Void)? {
         get { self[NewNoteActionKey.self] }
         set { self[NewNoteActionKey.self] = newValue }
+    }
+
+    var printNoteAction: (@MainActor () -> Void)? {
+        get { self[PrintNoteActionKey.self] }
+        set { self[PrintNoteActionKey.self] = newValue }
+    }
+
+    var exportNoteAction: (@MainActor () -> Void)? {
+        get { self[ExportNoteActionKey.self] }
+        set { self[ExportNoteActionKey.self] = newValue }
     }
 }
 
 /// `WindowGroup` puts "New Window" (⌘N) in the File menu on Mac Catalyst and iPadOS, and
 /// the menu bar claims ⌘N before any view's `.keyboardShortcut` sees it. Replace that item
 /// with "New Note" so ⌘N creates a note in the key window instead of opening a window.
+/// Print… (⌘P) and Export as Text… (⇧⌘E) act on the key window's open note the same way.
 private struct NoteCommands: Commands {
     @FocusedValue(\.newNoteAction) private var newNoteAction
+    @FocusedValue(\.printNoteAction) private var printNoteAction
+    @FocusedValue(\.exportNoteAction) private var exportNoteAction
 
     var body: some Commands {
         CommandGroup(replacing: .newItem) {
@@ -61,6 +84,20 @@ private struct NoteCommands: Commands {
             }
             .keyboardShortcut("n", modifiers: .command)
             .disabled(newNoteAction == nil)
+        }
+        CommandGroup(replacing: .importExport) {
+            Button("export_text_button") {
+                exportNoteAction?()
+            }
+            .keyboardShortcut("e", modifiers: [.command, .shift])
+            .disabled(exportNoteAction == nil)
+        }
+        CommandGroup(replacing: .printItem) {
+            Button("print_button") {
+                printNoteAction?()
+            }
+            .keyboardShortcut("p", modifiers: .command)
+            .disabled(printNoteAction == nil)
         }
     }
 }
