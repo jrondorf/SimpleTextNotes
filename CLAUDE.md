@@ -168,15 +168,25 @@ SimpleTextNotesApp (@main)
   explicitly; that's fine.)
 - After any `await` that follows a model mutation, re-check `note.modelContext != nil` before
   touching the note — it may have been deleted during the async gap.
-- `note.updatedAt` is **debounced**, not written per keystroke: `NoteDetailView`'s title and
-  content `onChange` handlers call `scheduleTimestampUpdate()`, which coalesces the write for
-  one second, and `onDisappear` calls `commitTimestampUpdate()` to flush it. Anything that
-  mutates content programmatically (paste, AI) still stamps `updatedAt` directly.
-- The footer's word and character counts are **cached and debounced** too: `textCounts` is
-  filled by `scheduleCountUpdate(after:)` on open and 0.5 s after content stops changing, and
-  `NoteTextCounts.count(_:)` (`@concurrent`, single pass, cancellable) runs off the main actor.
-  Never compute anything proportional to the note's length inside `body` — large notes made
-  every keystroke walk the whole text twice.
+- `note.updatedAt` is **debounced**, not written per keystroke: `NoteDetailView`'s title
+  `onChange` and the footer's content `onChange` (via its `onContentChange` closure) call
+  `scheduleTimestampUpdate()`, which coalesces the write for one second, and `onDisappear`
+  calls `commitTimestampUpdate()` to flush it. Anything that mutates content programmatically
+  (paste, AI) still stamps `updatedAt` directly.
+- The footer's word and character counts are **cached and debounced** too: they live in the
+  private `NoteEditorFooter` view, whose `textCounts` is filled by `scheduleCountUpdate(after:)`
+  on open and 0.5 s after content stops changing, and `NoteTextCounts.count(_:)`
+  (`@concurrent`, single pass, cancellable) runs off the main actor. Never compute anything
+  proportional to the note's length inside `body` — large notes made every keystroke walk the
+  whole text twice.
+- **Typing must not re-render `NoteDetailView`.** Re-rendering it on every keystroke (and
+  again when the count landed) rebuilt the `TextEditor` and made the text of large notes jump
+  while editing. So only `NoteEditorFooter` (and, on Catalyst, the toolbar's `NoteShareLink`)
+  observes `note.content`; never
+  read `note.content` in `NoteDetailView`'s `body` (actions and functions are fine), and keep
+  per-keystroke bookkeeping out of its `@State` — the debounced timestamp write lives in a
+  `PendingEdit` reference (`timestampUpdate`), because replacing a `Task` stored in `@State`
+  invalidates the view.
 
 ### Persisted preferences (`@AppStorage`)
 
