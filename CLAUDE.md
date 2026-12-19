@@ -43,6 +43,7 @@ ShareExtension/                  # iOS share extension target (UIKit host + Swif
 SimpleTextNotesTests/            # XCTest unit tests for the Note model (in-memory ModelContainer)
 scripts/generate_icons.sh        # sips-based app-icon generator (see caveat below)
 .github/copilot-instructions.md  # Parallel instruction file — keep in sync with this one
+.github/workflows/build.yml      # CI: iOS simulator build + tests, Mac Catalyst build (Xcode 27)
 README.md                        # User-facing overview (partially stale, see below)
 ```
 
@@ -84,7 +85,8 @@ The two group styles in this project behave differently:
 
 ## Build and test
 
-Requires macOS with Xcode (`LastUpgradeCheck = 2650`). **None of this can be run in a Linux
+Requires macOS with **Xcode 27** (`LastUpgradeCheck = 2650`): the Private Cloud Compute code
+uses types that only exist in the iOS 27 SDK, so Xcode 26 cannot compile the app. **None of this can be run in a Linux
 container** — if you're working remotely, make code changes carefully and state clearly that
 they are unverified rather than claiming a build passed.
 
@@ -92,16 +94,26 @@ they are unverified rather than claiming a build passed.
 open SimpleTextNotes.xcodeproj
 
 xcodebuild -list -project SimpleTextNotes.xcodeproj
-xcodebuild -scheme SimpleTextNotes -destination 'platform=iOS Simulator,name=iPhone 16' build
-xcodebuild -scheme SimpleTextNotes -destination 'platform=iOS Simulator,name=iPhone 16' test
+xcodebuild -scheme SimpleTextNotes -destination 'platform=iOS Simulator,name=iPhone 17' build
+xcodebuild -scheme SimpleTextNotes -destination 'platform=iOS Simulator,name=iPhone 17' test
+xcodebuild -scheme SimpleTextNotes -destination 'platform=macOS,variant=Mac Catalyst' build
 ```
 
-Only `ShareExtension.xcscheme` is checked in under `xcshareddata/xcschemes/`; the
-`SimpleTextNotes` scheme is auto-created by Xcode on first open. If `-scheme SimpleTextNotes`
-fails on a fresh clone, open the project in Xcode once, or use `-target SimpleTextNotes`.
+Both schemes are shared under `xcshareddata/xcschemes/`: `SimpleTextNotes` (app, with
+`SimpleTextNotesTests` in its Test action) and `ShareExtension`.
 
-There is **no CI** — `.github/` contains only `copilot-instructions.md`. Nothing runs tests
-automatically, so run them locally before claiming a change is verified.
+**CI** — `.github/workflows/build.yml` runs on pushes to `main`, on every pull request, and on
+demand. It uses GitHub's `xcode-27` runner (macOS 27, arm64) with Xcode pinned through
+`DEVELOPER_DIR` (currently 27.2), and has two jobs: build and run the unit tests on an iPhone
+simulator, and build for Mac Catalyst (which compiles the `targetEnvironment(macCatalyst)`
+branches the iOS job skips). Both pass `CODE_SIGNING_ALLOWED=NO`, so no certificates or secrets
+are involved — which also means the CI app has no entitlements (no CloudKit, no PCC); tests
+use in-memory containers and don't need them. When you bump the pinned Xcode, also update the
+simulator `OS=` in the destination to a runtime that image actually has.
+
+From a remote Linux session, CI is the only way to compile a change: push and read the check
+results (`gh api repos/jrondorf/SimpleTextNotes/commits/<sha>/check-runs`) before calling a
+change verified. CI does not catch runtime-only problems such as UI behaviour on a device.
 
 `scripts/generate_icons.sh` writes into `HoroDrift/Assets.xcassets/...` — a leftover path from
 another project. It does not point at this app's asset catalog; fix the path before using it.

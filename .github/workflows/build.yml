@@ -1,0 +1,56 @@
+name: Build and test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Private Cloud Compute (PrivateCloudComputeLanguageModel) only exists in the iOS 27 SDK,
+  # so the app needs Xcode 27. Pinned rather than the image default so the toolchain and
+  # simulator runtime only change on purpose.
+  DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+
+jobs:
+  ios:
+    name: iOS simulator — build and test
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      # Simulator builds need no signing, so no certificates or secrets are involved.
+      - name: Build and run unit tests
+        run: |
+          xcodebuild test \
+            -project SimpleTextNotes.xcodeproj \
+            -scheme SimpleTextNotes \
+            -destination 'platform=iOS Simulator,name=iPhone 17,OS=27.2' \
+            CODE_SIGNING_ALLOWED=NO
+
+  catalyst:
+    name: Mac Catalyst — build
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      # Catalyst compiles code the iOS build skips (#if targetEnvironment(macCatalyst)).
+      - name: Build
+        run: |
+          xcodebuild build \
+            -project SimpleTextNotes.xcodeproj \
+            -scheme SimpleTextNotes \
+            -destination 'platform=macOS,variant=Mac Catalyst' \
+            CODE_SIGNING_ALLOWED=NO

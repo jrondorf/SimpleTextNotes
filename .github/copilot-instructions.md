@@ -219,12 +219,14 @@ Cmd+N is the File menu's "New Note" command (`NoteCommands` in `SimpleTextNotesA
 # Open in Xcode
 open SimpleTextNotes.xcodeproj
 
-# Build via command line
-xcodebuild -scheme SimpleTextNotes -configuration Debug build
+# Build via command line (needs Xcode 27: the Private Cloud Compute code uses iOS 27 SDK types)
+xcodebuild -scheme SimpleTextNotes -configuration Debug -destination 'platform=iOS Simulator,name=iPhone 17' build
 
 # Run tests via command line
-xcodebuild -scheme SimpleTextNotes -configuration Debug test
+xcodebuild -scheme SimpleTextNotes -configuration Debug -destination 'platform=iOS Simulator,name=iPhone 17' test
 ```
+
+CI: `.github/workflows/build.yml` builds and tests on an iPhone simulator and builds for Mac Catalyst on GitHub's `xcode-27` runner (Xcode pinned via `DEVELOPER_DIR`, `CODE_SIGNING_ALLOWED=NO`) for pushes to `main` and every pull request.
 
 Tests live in `SimpleTextNotesTests/SimpleTextNotesTests.swift` and use XCTest with an in-memory `ModelContainer`. All tests are in the `NoteTests` class.
 
