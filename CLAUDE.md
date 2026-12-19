@@ -106,9 +106,12 @@ Both schemes are shared under `xcshareddata/xcschemes/`: `SimpleTextNotes` (app,
 demand. It uses GitHub's `xcode-27` runner (macOS 27, arm64) with Xcode pinned through
 `DEVELOPER_DIR` (currently 27.2), and has two jobs: build and run the unit tests on an iPhone
 simulator, and build for Mac Catalyst (which compiles the `targetEnvironment(macCatalyst)`
-branches the iOS job skips). Both pass `CODE_SIGNING_ALLOWED=NO`, so no certificates or secrets
-are involved — which also means the CI app has no entitlements (no CloudKit, no PCC); tests
-use in-memory containers and don't need them. When you bump the pinned Xcode, also update the
+branches the iOS job skips). No certificates or secrets are involved. The test job can't build unsigned, though: the tests run inside the app, which
+opens its CloudKit store at launch, and CloudKit crashes an app without its entitlement. It
+signs to run locally instead (`CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM=`),
+which embeds the entitlements for the simulator without a certificate; the Catalyst job only
+builds and uses `CODE_SIGNING_ALLOWED=NO`. On failure the test job uploads `TestResults.xcresult`
+as an artifact. When you bump the pinned Xcode, also update the
 simulator `OS=` in the destination to a runtime that image actually has.
 
 From a remote Linux session, CI is the only way to compile a change: push and read the check

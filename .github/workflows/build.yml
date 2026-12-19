@@ -30,14 +30,30 @@ jobs:
       - name: Show Xcode version
         run: xcodebuild -version
 
-      # Simulator builds need no signing, so no certificates or secrets are involved.
+      # The tests run inside the app, which opens its CloudKit store at launch, and CloudKit
+      # raises an exception when the iCloud entitlement is missing. So the app can't be built
+      # unsigned here: "Sign to Run Locally" (identity "-") embeds the entitlements for the
+      # simulator without any certificate, team or secret.
       - name: Build and run unit tests
         run: |
           xcodebuild test \
             -project SimpleTextNotes.xcodeproj \
             -scheme SimpleTextNotes \
             -destination 'platform=iOS Simulator,name=iPhone 17,OS=27.2' \
-            CODE_SIGNING_ALLOWED=NO
+            -resultBundlePath TestResults.xcresult \
+            CODE_SIGN_STYLE=Manual \
+            CODE_SIGN_IDENTITY=- \
+            DEVELOPMENT_TEAM= \
+            PROVISIONING_PROFILE_SPECIFIER=
+
+      # Crash logs and test details, for when the job fails.
+      - name: Upload test results
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: TestResults
+          path: TestResults.xcresult
+          retention-days: 7
 
   catalyst:
     name: Mac Catalyst — build

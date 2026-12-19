@@ -226,7 +226,7 @@ xcodebuild -scheme SimpleTextNotes -configuration Debug -destination 'platform=i
 xcodebuild -scheme SimpleTextNotes -configuration Debug -destination 'platform=iOS Simulator,name=iPhone 17' test
 ```
 
-CI: `.github/workflows/build.yml` builds and tests on an iPhone simulator and builds for Mac Catalyst on GitHub's `xcode-27` runner (Xcode pinned via `DEVELOPER_DIR`, `CODE_SIGNING_ALLOWED=NO`) for pushes to `main` and every pull request.
+CI: `.github/workflows/build.yml` builds and tests on an iPhone simulator and builds for Mac Catalyst on GitHub's `xcode-27` runner (Xcode pinned via `DEVELOPER_DIR`; no secrets — the test job signs to run locally with `CODE_SIGN_IDENTITY=-` because CloudKit crashes an app without entitlements, the Catalyst build is unsigned) for pushes to `main` and every pull request.
 
 Tests live in `SimpleTextNotesTests/SimpleTextNotesTests.swift` and use XCTest with an in-memory `ModelContainer`. All tests are in the `NoteTests` class.
 
