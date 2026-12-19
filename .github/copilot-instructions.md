@@ -11,7 +11,7 @@
 - **Data Persistence:** SwiftData (`@Model`, `@Query`, `ModelContainer`, `ModelContext`)
 - **Cloud Sync:** CloudKit via iCloud (configured through entitlements)
 - **Testing:** XCTest
-- **Minimum Deployment:** iOS 17.0 / macOS 14.0 (Sonoma)
+- **Minimum Deployment:** iOS 26.0 for the app, share extension and unit tests (Mac Catalyst); building needs Xcode 27
 - **Architecture:** arm64 only
 
 ## Architecture

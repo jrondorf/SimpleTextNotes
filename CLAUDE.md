@@ -53,7 +53,7 @@ README.md                        # User-facing overview (partially stale, see be
 |---|---|---|---|---|
 | `SimpleTextNotes` | `de.futural.simpletextnotes` | 26.0 | 5.9 | `SUPPORTS_MACCATALYST = YES`, `MACOSX_DEPLOYMENT_TARGET = 14.0`, `TARGETED_DEVICE_FAMILY = "1,2"` |
 | `ShareExtension` | `de.futural.simpletextnotes.shareextension` | 26.0 | 5.0 | Embedded in the app via the "Embed App Extensions" phase |
-| `SimpleTextNotesTests` | `de.futural.simpletextnotes.tests` | 17.0 | 5.0 | `SUPPORTS_MACCATALYST = NO` |
+| `SimpleTextNotesTests` | `de.futural.simpletextnotes.tests` | 26.0 | 5.0 | `SUPPORTS_MACCATALYST = NO`; must match the app's iOS min or it can't import the app module |
 
 - `SUPPORTED_PLATFORMS = "iphoneos iphonesimulator"` on every target. **Mac support is Mac
   Catalyst, not a native macOS target** — so `canImport(UIKit)` is true on Mac too, and the
