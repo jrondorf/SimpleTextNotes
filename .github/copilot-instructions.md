@@ -11,7 +11,7 @@
 - **Data Persistence:** SwiftData (`@Model`, `@Query`, `ModelContainer`, `ModelContext`)
 - **Cloud Sync:** CloudKit via iCloud (configured through entitlements)
 - **Testing:** XCTest
-- **Minimum Deployment:** iOS 17.0 / macOS 14.0 (Sonoma)
+- **Minimum Deployment:** iOS 26.0 for the app, share extension and unit tests (Mac Catalyst); building needs Xcode 27
 - **Architecture:** arm64 only
 
 ## Architecture
@@ -48,7 +48,7 @@ SimpleTextNotes/
 │   └── TitleGenerationState.swift # @Observable class; stores Tasks and in-progress IDs for AI title generation
 ├── Views/
 │   ├── NoteListView.swift     # List with @Query, search, sort menu, pin swipe, trash toolbar, sync indicator
-│   ├── NoteDetailView.swift   # Editor with toolbar: pin, share, AI, copy, paste, delete; word count footer (cached, recounted off the main actor 0.5 s after typing pauses)
+│   ├── NoteDetailView.swift   # Editor with toolbar: pin, share, AI, copy, paste, delete; word count footer in a private `NoteEditorFooter` (cached, recounted off the main actor 0.5 s after typing pauses; the only view that observes `note.content`, so typing never re-renders the `TextEditor`)
 │   ├── TrashView.swift        # Sheet with NavigationLink → TrashedNoteDetailView; restore / empty trash
 │   └── SettingsView.swift     # App settings sheet (font style + size)
 └── SimpleTextNotesTests/
@@ -219,12 +219,14 @@ Cmd+N is the File menu's "New Note" command (`NoteCommands` in `SimpleTextNotesA
 # Open in Xcode
 open SimpleTextNotes.xcodeproj
 
-# Build via command line
-xcodebuild -scheme SimpleTextNotes -configuration Debug build
+# Build via command line (needs Xcode 27: the Private Cloud Compute code uses iOS 27 SDK types)
+xcodebuild -scheme SimpleTextNotes -configuration Debug -destination 'platform=iOS Simulator,name=iPhone 17' build
 
 # Run tests via command line
-xcodebuild -scheme SimpleTextNotes -configuration Debug test
+xcodebuild -scheme SimpleTextNotes -configuration Debug -destination 'platform=iOS Simulator,name=iPhone 17' test
 ```
+
+CI: `.github/workflows/build.yml` builds and tests on an iPhone simulator and builds for Mac Catalyst on GitHub's `xcode-27` runner (Xcode pinned via `DEVELOPER_DIR`; no secrets — the test job signs to run locally with `CODE_SIGN_IDENTITY=-` because CloudKit crashes an app without entitlements, the Catalyst build is unsigned) for pushes to `main` and every pull request.
 
 Tests live in `SimpleTextNotesTests/SimpleTextNotesTests.swift` and use XCTest with an in-memory `ModelContainer`. All tests are in the `NoteTests` class.
 

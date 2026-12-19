@@ -43,6 +43,7 @@ ShareExtension/                  # iOS share extension target (UIKit host + Swif
 SimpleTextNotesTests/            # XCTest unit tests for the Note model (in-memory ModelContainer)
 scripts/generate_icons.sh        # sips-based app-icon generator (see caveat below)
 .github/copilot-instructions.md  # Parallel instruction file — keep in sync with this one
+.github/workflows/build.yml      # CI: iOS simulator build + tests, Mac Catalyst build (Xcode 27)
 README.md                        # User-facing overview (partially stale, see below)
 ```
 
@@ -52,7 +53,7 @@ README.md                        # User-facing overview (partially stale, see be
 |---|---|---|---|---|
 | `SimpleTextNotes` | `de.futural.simpletextnotes` | 26.0 | 5.9 | `SUPPORTS_MACCATALYST = YES`, `MACOSX_DEPLOYMENT_TARGET = 14.0`, `TARGETED_DEVICE_FAMILY = "1,2"` |
 | `ShareExtension` | `de.futural.simpletextnotes.shareextension` | 26.0 | 5.0 | Embedded in the app via the "Embed App Extensions" phase |
-| `SimpleTextNotesTests` | `de.futural.simpletextnotes.tests` | 17.0 | 5.0 | `SUPPORTS_MACCATALYST = NO` |
+| `SimpleTextNotesTests` | `de.futural.simpletextnotes.tests` | 26.0 | 5.0 | `SUPPORTS_MACCATALYST = NO`; must match the app's iOS min or it can't import the app module |
 
 - `SUPPORTED_PLATFORMS = "iphoneos iphonesimulator"` on every target. **Mac support is Mac
   Catalyst, not a native macOS target** — so `canImport(UIKit)` is true on Mac too, and the
@@ -84,7 +85,8 @@ The two group styles in this project behave differently:
 
 ## Build and test
 
-Requires macOS with Xcode (`LastUpgradeCheck = 2650`). **None of this can be run in a Linux
+Requires macOS with **Xcode 27** (`LastUpgradeCheck = 2650`): the Private Cloud Compute code
+uses types that only exist in the iOS 27 SDK, so Xcode 26 cannot compile the app. **None of this can be run in a Linux
 container** — if you're working remotely, make code changes carefully and state clearly that
 they are unverified rather than claiming a build passed.
 
@@ -92,16 +94,29 @@ they are unverified rather than claiming a build passed.
 open SimpleTextNotes.xcodeproj
 
 xcodebuild -list -project SimpleTextNotes.xcodeproj
-xcodebuild -scheme SimpleTextNotes -destination 'platform=iOS Simulator,name=iPhone 16' build
-xcodebuild -scheme SimpleTextNotes -destination 'platform=iOS Simulator,name=iPhone 16' test
+xcodebuild -scheme SimpleTextNotes -destination 'platform=iOS Simulator,name=iPhone 17' build
+xcodebuild -scheme SimpleTextNotes -destination 'platform=iOS Simulator,name=iPhone 17' test
+xcodebuild -scheme SimpleTextNotes -destination 'platform=macOS,variant=Mac Catalyst' build
 ```
 
-Only `ShareExtension.xcscheme` is checked in under `xcshareddata/xcschemes/`; the
-`SimpleTextNotes` scheme is auto-created by Xcode on first open. If `-scheme SimpleTextNotes`
-fails on a fresh clone, open the project in Xcode once, or use `-target SimpleTextNotes`.
+Both schemes are shared under `xcshareddata/xcschemes/`: `SimpleTextNotes` (app, with
+`SimpleTextNotesTests` in its Test action) and `ShareExtension`.
 
-There is **no CI** — `.github/` contains only `copilot-instructions.md`. Nothing runs tests
-automatically, so run them locally before claiming a change is verified.
+**CI** — `.github/workflows/build.yml` runs on pushes to `main`, on every pull request, and on
+demand. It uses GitHub's `xcode-27` runner (macOS 27, arm64) with Xcode pinned through
+`DEVELOPER_DIR` (currently 27.2), and has two jobs: build and run the unit tests on an iPhone
+simulator, and build for Mac Catalyst (which compiles the `targetEnvironment(macCatalyst)`
+branches the iOS job skips). No certificates or secrets are involved. The test job can't build unsigned, though: the tests run inside the app, which
+opens its CloudKit store at launch, and CloudKit crashes an app without its entitlement. It
+signs to run locally instead (`CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM=`),
+which embeds the entitlements for the simulator without a certificate; the Catalyst job only
+builds and uses `CODE_SIGNING_ALLOWED=NO`. On failure the test job uploads `TestResults.xcresult`
+as an artifact. When you bump the pinned Xcode, also update the
+simulator `OS=` in the destination to a runtime that image actually has.
+
+From a remote Linux session, CI is the only way to compile a change: push and read the check
+results (`gh api repos/jrondorf/SimpleTextNotes/commits/<sha>/check-runs`) before calling a
+change verified. CI does not catch runtime-only problems such as UI behaviour on a device.
 
 `scripts/generate_icons.sh` writes into `HoroDrift/Assets.xcassets/...` — a leftover path from
 another project. It does not point at this app's asset catalog; fix the path before using it.
@@ -168,15 +183,25 @@ SimpleTextNotesApp (@main)
   explicitly; that's fine.)
 - After any `await` that follows a model mutation, re-check `note.modelContext != nil` before
   touching the note — it may have been deleted during the async gap.
-- `note.updatedAt` is **debounced**, not written per keystroke: `NoteDetailView`'s title and
-  content `onChange` handlers call `scheduleTimestampUpdate()`, which coalesces the write for
-  one second, and `onDisappear` calls `commitTimestampUpdate()` to flush it. Anything that
-  mutates content programmatically (paste, AI) still stamps `updatedAt` directly.
-- The footer's word and character counts are **cached and debounced** too: `textCounts` is
-  filled by `scheduleCountUpdate(after:)` on open and 0.5 s after content stops changing, and
-  `NoteTextCounts.count(_:)` (`@concurrent`, single pass, cancellable) runs off the main actor.
-  Never compute anything proportional to the note's length inside `body` — large notes made
-  every keystroke walk the whole text twice.
+- `note.updatedAt` is **debounced**, not written per keystroke: `NoteDetailView`'s title
+  `onChange` and the footer's content `onChange` (via its `onContentChange` closure) call
+  `scheduleTimestampUpdate()`, which coalesces the write for one second, and `onDisappear`
+  calls `commitTimestampUpdate()` to flush it. Anything that mutates content programmatically
+  (paste, AI) still stamps `updatedAt` directly.
+- The footer's word and character counts are **cached and debounced** too: they live in the
+  private `NoteEditorFooter` view, whose `textCounts` is filled by `scheduleCountUpdate(after:)`
+  on open and 0.5 s after content stops changing, and `NoteTextCounts.count(_:)`
+  (`@concurrent`, single pass, cancellable) runs off the main actor. Never compute anything
+  proportional to the note's length inside `body` — large notes made every keystroke walk the
+  whole text twice.
+- **Typing must not re-render `NoteDetailView`.** Re-rendering it on every keystroke (and
+  again when the count landed) rebuilt the `TextEditor` and made the text of large notes jump
+  while editing. So only `NoteEditorFooter` (and, on Catalyst, the toolbar's `NoteShareLink`)
+  observes `note.content`; never
+  read `note.content` in `NoteDetailView`'s `body` (actions and functions are fine), and keep
+  per-keystroke bookkeeping out of its `@State` — the debounced timestamp write lives in a
+  `PendingEdit` reference (`timestampUpdate`), because replacing a `Task` stored in `@State`
+  invalidates the view.
 
 ### Persisted preferences (`@AppStorage`)
 

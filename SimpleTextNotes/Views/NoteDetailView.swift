@@ -23,13 +23,11 @@ struct NoteDetailView: View {
     @State private var pccQuotaLimitReached: Bool = false
     /// The limit was hit but the on-device model answered instead.
     @State private var showPCCQuotaNotice: Bool = false
-    // Read so the PCC note and the AI button update when consent changes in Settings.
+    // Read so the AI button's help updates when consent changes in Settings.
     @AppStorage(PrivateCloudComputeConsent.storageKey) private var pccConsent: PrivateCloudComputeConsent = .undecided
-    @State private var timestampTask: Task<Void, Never>?
-    /// Word and character counts for the footer; nil until the first count finishes.
-    @State private var textCounts: NoteTextCounts?
-    @State private var countTask: Task<Void, Never>?
-    @State private var hasPendingTimestampUpdate: Bool = false
+    /// The debounced `updatedAt` write. A reference, so rescheduling it on every keystroke
+    /// doesn't invalidate this view (see `PendingEdit`).
+    @State private var timestampUpdate = PendingEdit()
     @State private var exportDocument: NoteTextDocument?
     @State private var showExporter: Bool = false
     @State private var exportError: String?
@@ -122,32 +120,10 @@ struct NoteDetailView: View {
 
             Divider()
 
-            footer
+            // Only the footer observes `note.content`, so typing and recounting re-render the
+            // footer alone, never this view and its `TextEditor` (which made large notes jump).
+            NoteEditorFooter(note: note, onContentChange: scheduleTimestampUpdate)
         }
-    }
-
-    /// Word / character count footer.
-    private var footer: some View {
-        HStack {
-            if usesPrivateCloudCompute {
-                privateCloudComputeNote
-            }
-            Spacer()
-            Text(wordCountText)
-                .font(.caption2)
-                .foregroundStyle(.tertiary)
-                .layoutPriority(1)
-                // Keep the footer's height while the first count runs, without flashing "0 words".
-                .opacity(textCounts == nil ? 0 : 1)
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 6)
-    }
-
-    private var wordCountText: String {
-        let words: Int = textCounts?.words ?? 0
-        let characters: Int = textCounts?.characters ?? 0
-        return String(format: String(localized: "word_count_format"), words, characters)
     }
 
     private var navigationTitleText: String {
@@ -161,11 +137,6 @@ struct NoteDetailView: View {
             .navigationBarTitleDisplayMode(.inline)
             #endif
             .onChange(of: note.title) { scheduleTimestampUpdate() }
-            .onChange(of: note.content) {
-                scheduleTimestampUpdate()
-                scheduleCountUpdate(after: Self.countDebounceInterval)
-            }
-            .task { scheduleCountUpdate(after: nil) }
             .onDisappear { editorDidDisappear() }
             .toolbar { toolbarContent }
             #if canImport(UIKit) && !targetEnvironment(macCatalyst)
@@ -177,8 +148,6 @@ struct NoteDetailView: View {
     /// Flush pending work and, if the note has no title, start generating one.
     private func editorDidDisappear() {
         commitTimestampUpdate()
-        countTask?.cancel()
-        countTask = nil
         guard note.title.isEmpty else { return }
         let noteID = note.id
         let isAvailable = SimpleTextNotesAI.isAvailable
@@ -353,18 +322,6 @@ struct NoteDetailView: View {
         Button("ok_button", role: .cancel) { }
     }
 
-    // MARK: - Private Cloud Compute note
-
-    /// Says where AI requests go, like the note next to HoroDrift's Analyze button.
-    private var privateCloudComputeNote: some View {
-        Label("ai_pcc_footer_label", systemImage: "lock.icloud")
-            .font(.caption2)
-            .foregroundStyle(.tertiary)
-            .lineLimit(1)
-            .help("ai_pcc_privacy_message")
-            .accessibilityHint(Text("ai_pcc_privacy_message"))
-    }
-
     // MARK: - Modification timestamp
 
     private static let timestampDebounceInterval: Duration = .seconds(1)
@@ -372,9 +329,10 @@ struct NoteDetailView: View {
     /// Coalesce the `updatedAt` write. Stamping it on every keystroke re-sorts the
     /// sidebar while the user types and pushes a CloudKit change per character.
     private func scheduleTimestampUpdate() {
-        hasPendingTimestampUpdate = true
-        timestampTask?.cancel()
-        timestampTask = Task { @MainActor in
+        let pending = timestampUpdate
+        pending.isPending = true
+        pending.task?.cancel()
+        pending.task = Task { @MainActor in
             try? await Task.sleep(for: Self.timestampDebounceInterval)
             guard !Task.isCancelled else { return }
             commitTimestampUpdate()
@@ -383,31 +341,13 @@ struct NoteDetailView: View {
 
     /// Write any coalesced edit through immediately (also called when the editor closes).
     private func commitTimestampUpdate() {
-        timestampTask?.cancel()
-        timestampTask = nil
-        guard hasPendingTimestampUpdate else { return }
-        hasPendingTimestampUpdate = false
+        let pending = timestampUpdate
+        pending.task?.cancel()
+        pending.task = nil
+        guard pending.isPending else { return }
+        pending.isPending = false
         guard note.modelContext != nil else { return }
         note.updatedAt = Date()
-    }
-
-    // MARK: - Word and character counts
-
-    private static let countDebounceInterval: Duration = .milliseconds(500)
-
-    /// Recount once typing pauses. Counting walks the whole note, so it runs off the main
-    /// actor and never inside `body`; a newer edit cancels the pending or running count.
-    private func scheduleCountUpdate(after delay: Duration?) {
-        countTask?.cancel()
-        countTask = Task { @MainActor in
-            if let delay {
-                try? await Task.sleep(for: delay)
-                guard !Task.isCancelled else { return }
-            }
-            let text = note.content
-            guard let counts = await NoteTextCounts.count(text), !Task.isCancelled else { return }
-            textCounts = counts
-        }
     }
 
     // MARK: - Print and export
@@ -426,11 +366,8 @@ struct NoteDetailView: View {
         .help("share_button")
         .keyboardShortcut("s", modifiers: [.command, .shift])
         #else
-        ShareLink(item: shareText) {
-            Label("share_button", systemImage: "square.and.arrow.up")
-        }
-        .help("share_button")
-        .keyboardShortcut("s", modifiers: [.command, .shift])
+        // Its own view, so only it re-renders as `shareText` changes while the user types.
+        NoteShareLink(note: note)
         #endif
     }
 
@@ -543,9 +480,14 @@ struct NoteDetailView: View {
     // MARK: - Clipboard
 
     private var shareText: String {
-        if note.title.isEmpty { return note.content }
-        if note.content.isEmpty { return note.title }
-        return "\(note.title)\n\n\(note.content)"
+        Self.shareText(title: note.title, content: note.content)
+    }
+
+    /// Title, blank line, content — the text Copy, Share, Print and Export all use.
+    fileprivate static func shareText(title: String, content: String) -> String {
+        if title.isEmpty { return content }
+        if content.isEmpty { return title }
+        return "\(title)\n\n\(content)"
     }
 
     private func copyToClipboard() {
@@ -635,6 +577,109 @@ struct NoteDetailView: View {
         } catch {
             aiError = notesAI.wrap(error).localizedDescription
         }
+    }
+}
+
+// MARK: - PendingEdit
+
+/// A debounced write scheduled while the user types. Kept in a class instead of `@State`
+/// values: replacing a `Task` in `@State` invalidates the view on every keystroke, which
+/// re-rendered the whole editor and made the text of large notes jump.
+private final class PendingEdit {
+    var task: Task<Void, Never>?
+    var isPending: Bool = false
+}
+
+// MARK: - NoteEditorFooter
+
+/// The Private Cloud Compute note and the word / character counts below the editor.
+///
+/// It is the only part of the editor that observes `note.content`: typing re-renders this
+/// small view, not `NoteDetailView` with its `TextEditor`, toolbar and menu commands.
+private struct NoteEditorFooter: View {
+    let note: Note
+    /// Called on every content change (the parent debounces its `updatedAt` write).
+    let onContentChange: () -> Void
+
+    // Read so the PCC note appears and disappears when consent changes in Settings.
+    @AppStorage(PrivateCloudComputeConsent.storageKey) private var pccConsent: PrivateCloudComputeConsent = .undecided
+    /// Nil until the first count finishes.
+    @State private var textCounts: NoteTextCounts?
+    @State private var countTask: Task<Void, Never>?
+
+    private static let countDebounceInterval: Duration = .milliseconds(500)
+
+    var body: some View {
+        HStack {
+            if pccConsent == .granted && SimpleTextNotesAI.isPrivateCloudComputeSupported {
+                privateCloudComputeNote
+            }
+            Spacer()
+            Text(wordCountText)
+                .font(.caption2)
+                .foregroundStyle(.tertiary)
+                .layoutPriority(1)
+                // Keep the footer's height while the first count runs, without flashing "0 words".
+                .opacity(textCounts == nil ? 0 : 1)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 6)
+        .onChange(of: note.content) {
+            onContentChange()
+            scheduleCountUpdate(after: Self.countDebounceInterval)
+        }
+        .task { scheduleCountUpdate(after: nil) }
+        .onDisappear {
+            countTask?.cancel()
+            countTask = nil
+        }
+    }
+
+    /// Says where AI requests go, like the note next to HoroDrift's Analyze button.
+    private var privateCloudComputeNote: some View {
+        Label("ai_pcc_footer_label", systemImage: "lock.icloud")
+            .font(.caption2)
+            .foregroundStyle(.tertiary)
+            .lineLimit(1)
+            .help("ai_pcc_privacy_message")
+            .accessibilityHint(Text("ai_pcc_privacy_message"))
+    }
+
+    private var wordCountText: String {
+        let words: Int = textCounts?.words ?? 0
+        let characters: Int = textCounts?.characters ?? 0
+        return String(format: String(localized: "word_count_format"), words, characters)
+    }
+
+    /// Recount once typing pauses. Counting walks the whole note, so it runs off the main
+    /// actor and never inside `body`; a newer edit cancels the pending or running count.
+    private func scheduleCountUpdate(after delay: Duration?) {
+        countTask?.cancel()
+        countTask = Task { @MainActor in
+            if let delay {
+                try? await Task.sleep(for: delay)
+                guard !Task.isCancelled else { return }
+            }
+            let text = note.content
+            guard let counts = await NoteTextCounts.count(text), !Task.isCancelled else { return }
+            textCounts = counts
+        }
+    }
+}
+
+// MARK: - NoteShareLink
+
+/// Mac Catalyst's Share button. `ShareLink` needs the text up front, so whatever builds it
+/// observes `note.content`; keeping that here keeps typing from re-rendering the editor.
+private struct NoteShareLink: View {
+    let note: Note
+
+    var body: some View {
+        ShareLink(item: NoteDetailView.shareText(title: note.title, content: note.content)) {
+            Label("share_button", systemImage: "square.and.arrow.up")
+        }
+        .help("share_button")
+        .keyboardShortcut("s", modifiers: [.command, .shift])
     }
 }
 
