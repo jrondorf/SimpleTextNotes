@@ -19,7 +19,9 @@ struct LinkPreviewCard: UIViewRepresentable {
         let linkView = LPLinkView(url: url)
         let provider = LPMetadataProvider()
         context.coordinator.provider = provider
-        provider.startFetchingMetadata(for: url) { metadata, _ in
+        // Weak from the outer closure on: capturing it strongly here would keep the link
+        // view alive until the fetch finishes, making the inner weak capture pointless.
+        provider.startFetchingMetadata(for: url) { [weak linkView] metadata, _ in
             guard let metadata else { return }
             DispatchQueue.main.async { [weak linkView] in
                 linkView?.metadata = metadata
