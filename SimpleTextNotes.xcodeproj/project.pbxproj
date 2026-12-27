@@ -36,6 +36,10 @@
 		AA000001026 /* SharedInbox.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000002028 /* SharedInbox.swift */; };
 		AA000001027 /* SharedText.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000002029 /* SharedText.swift */; };
 		AA000001028 /* SharedText.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000002029 /* SharedText.swift */; };
+		AA000001029 /* NoteLogicTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000002030 /* NoteLogicTests.swift */; };
+		AA000001030 /* SharedInboxTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000002031 /* SharedInboxTests.swift */; };
+		AA000001031 /* AITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000002032 /* AITests.swift */; };
+		AA000001032 /* LocalizationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000002033 /* LocalizationTests.swift */; };
 		AA000001033 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = AA000002034 /* PrivacyInfo.xcprivacy */; };
 		AA001001002 /* Localizable.stringsdict in Resources */ = {isa = PBXBuildFile; fileRef = AA001003001 /* Localizable.stringsdict */; };
 /* End PBXBuildFile section */
@@ -136,6 +140,10 @@
 		AA000002027 /* TrashPurge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrashPurge.swift; sourceTree = "<group>"; };
 		AA000002028 /* SharedInbox.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedInbox.swift; sourceTree = "<group>"; };
 		AA000002029 /* SharedText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedText.swift; sourceTree = "<group>"; };
+		AA000002030 /* NoteLogicTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteLogicTests.swift; sourceTree = "<group>"; };
+		AA000002031 /* SharedInboxTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedInboxTests.swift; sourceTree = "<group>"; };
+		AA000002032 /* AITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AITests.swift; sourceTree = "<group>"; };
+		AA000002033 /* LocalizationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalizationTests.swift; sourceTree = "<group>"; };
 		AA000002034 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		AA001003002 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = en; path = en.lproj/Localizable.stringsdict; sourceTree = "<group>"; };
 		AA001003003 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = "zh-Hans"; path = "zh-Hans.lproj/Localizable.stringsdict"; sourceTree = "<group>"; };
@@ -295,6 +303,10 @@
 			isa = PBXGroup;
 			children = (
 				AA000002008 /* SimpleTextNotesTests.swift */,
+				AA000002030 /* NoteLogicTests.swift */,
+				AA000002031 /* SharedInboxTests.swift */,
+				AA000002032 /* AITests.swift */,
+				AA000002033 /* LocalizationTests.swift */,
 			);
 			path = SimpleTextNotesTests;
 			sourceTree = "<group>";
@@ -510,6 +522,10 @@
 			buildActionMask = 2147483647;
 			files = (
 				AA000001008 /* SimpleTextNotesTests.swift in Sources */,
+				AA000001029 /* NoteLogicTests.swift in Sources */,
+				AA000001030 /* SharedInboxTests.swift in Sources */,
+				AA000001031 /* AITests.swift in Sources */,
+				AA000001032 /* LocalizationTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
