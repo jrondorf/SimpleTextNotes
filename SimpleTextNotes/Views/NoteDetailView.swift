@@ -8,26 +8,19 @@ import AppKit
 #endif
 
 struct NoteDetailView: View {
-    @Bindable var note: Note
+    let note: Note
     @Binding var selectedNote: Note?
-    @Environment(\.modelContext) private var modelContext
     @Environment(\.undoManager) private var undoManager
-    @Environment(TitleGenerationState.self) private var titleGenerationState
-    @Environment(SimpleTextNotesAI.self) private var notesAI
+    @Environment(AppModel.self) private var appModel
+    @Environment(NoteAssistant.self) private var assistant
     @State private var showPasteConfirmation: Bool = false
     @State private var showAINoContent: Bool = false
-    @State private var isGenerating: Bool = false
     @State private var showDeleteConfirmation: Bool = false
-    @State private var aiError: String?
-    /// The last AI-button request hit the daily Private Cloud Compute limit.
-    @State private var pccQuotaLimitReached: Bool = false
-    /// The limit was hit but the on-device model answered instead.
-    @State private var showPCCQuotaNotice: Bool = false
     // Read so the AI button's help updates when consent changes in Settings.
     @AppStorage(PrivateCloudComputeConsent.storageKey) private var pccConsent: PrivateCloudComputeConsent = .undecided
-    /// The debounced `updatedAt` write. A reference, so rescheduling it on every keystroke
-    /// doesn't invalidate this view (see `PendingEdit`).
-    @State private var timestampUpdate = PendingEdit()
+    /// Takes the user's edits and debounces the `updatedAt` write. A reference that announces
+    /// no changes of its own, so typing doesn't invalidate this view.
+    @State private var session: NoteEditSession
     @State private var exportDocument: NoteTextDocument?
     @State private var showExporter: Bool = false
     @State private var exportError: String?
@@ -42,6 +35,12 @@ struct NoteDetailView: View {
     @ScaledMetric(relativeTo: .body) private var scaledMedium: CGFloat = 16
     @ScaledMetric(relativeTo: .body) private var scaledLarge: CGFloat = 18
     @ScaledMetric(relativeTo: .body) private var scaledExtraLarge: CGFloat = 20
+
+    init(note: Note, selectedNote: Binding<Note?>) {
+        self.note = note
+        self._selectedNote = selectedNote
+        self._session = State(initialValue: NoteEditSession(note: note))
+    }
 
     private var effectiveFontSize: CGFloat {
         switch editorFontSize {
@@ -79,7 +78,7 @@ struct NoteDetailView: View {
             } message: {
                 aiErrorMessage
             }
-            .alert("ai_pcc_quota_title", isPresented: $showPCCQuotaNotice) {
+            .alert("ai_pcc_quota_title", isPresented: quotaNoticeIsPresented) {
                 pccQuotaNoticeActions
             } message: {
                 Text("ai_pcc_quota_fallback_message")
@@ -105,16 +104,20 @@ struct NoteDetailView: View {
     // MARK: - Editor
 
     private var editor: some View {
-        VStack(spacing: 0) {
-            TextField("note_title_placeholder", text: $note.title)
+        // Bindings into the session, not the note: only what the user types goes through its
+        // setters, so a change arriving from iCloud isn't taken for an edit made here.
+        let edited = Bindable(session)
+        return VStack(spacing: 0) {
+            TextField("note_title_placeholder", text: edited.title)
                 .font(.title2.bold())
                 .textFieldStyle(.plain)
                 .padding()
 
             Divider()
 
-            TextEditor(text: $note.content)
+            TextEditor(text: edited.content)
                 .font(editorFont)
+                .accessibilityLabel(Text("note_content_label"))
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)
 
@@ -122,7 +125,7 @@ struct NoteDetailView: View {
 
             // Only the footer observes `note.content`, so typing and recounting re-render the
             // footer alone, never this view and its `TextEditor` (which made large notes jump).
-            NoteEditorFooter(note: note, onContentChange: scheduleTimestampUpdate)
+            NoteEditorFooter(note: note)
         }
     }
 
@@ -136,7 +139,7 @@ struct NoteDetailView: View {
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
-            .onChange(of: note.title) { scheduleTimestampUpdate() }
+            .onAppear { editorDidAppear() }
             .onDisappear { editorDidDisappear() }
             .toolbar { toolbarContent }
             #if canImport(UIKit) && !targetEnvironment(macCatalyst)
@@ -145,25 +148,26 @@ struct NoteDetailView: View {
             #endif
     }
 
-    /// Flush pending work and, if the note has no title, start generating one.
+    private func editorDidAppear() {
+        session.onCommit = { [weak appModel] in appModel?.notesListDidChange() }
+        assistant.editorOpened(session.noteID)
+    }
+
+    /// Flush pending work and, if the note has no title, start generating one. The note may
+    /// be in the trash or gone by now, so this uses the session's copy of its id.
     private func editorDidDisappear() {
-        commitTimestampUpdate()
-        guard note.title.isEmpty else { return }
-        let noteID = note.id
-        let isAvailable = SimpleTextNotesAI.isAvailable
-        let task = Task {
-            defer {
-                Task { @MainActor in titleGenerationState.markDone(noteID) }
-            }
-            await generateTitle()
-        }
-        titleGenerationState.startTask(task, for: noteID, showIndicator: isAvailable)
+        session.commit()
+        // Undo would now change a note that isn't on screen. The undo manager also doesn't
+        // keep the note alive, and would crash once it is gone.
+        undoManager?.removeAllActions(withTarget: note)
+        assistant.editorClosed(session.noteID)
     }
 
     private func moveToTrash() {
         selectedNote = nil
-        note.deletedAt = Date()
-        note.isTrashed = true
+        guard note.isUsable else { return }
+        note.moveToTrash()
+        assistant.noteTrashed(session.noteID)
     }
 
     // MARK: - Toolbar
@@ -221,8 +225,9 @@ struct NoteDetailView: View {
     @ViewBuilder
     private var aiButton: some View {
         if SimpleTextNotesAI.isAvailable {
-            if isGenerating {
+            if assistant.isImproving(session.noteID) {
                 ProgressView()
+                    .accessibilityLabel(Text("ai_button"))
             } else {
                 Button {
                     improveWithAI()
@@ -243,7 +248,7 @@ struct NoteDetailView: View {
         if content.isEmpty {
             showAINoContent = true
         } else {
-            Task { await generateContent() }
+            assistant.improve(session.noteID, undoManager: undoManager)
         }
     }
 
@@ -294,16 +299,27 @@ struct NoteDetailView: View {
         )
     }
 
+    private var aiNotice: NoteAssistant.Notice? {
+        assistant.notices[session.noteID]
+    }
+
     private var aiErrorIsPresented: Binding<Bool> {
         Binding(
-            get: { aiError != nil },
-            set: { if !$0 { aiError = nil } }
+            get: { if case .failed = aiNotice { true } else { false } },
+            set: { if !$0 { assistant.dismissNotice(for: session.noteID) } }
+        )
+    }
+
+    private var quotaNoticeIsPresented: Binding<Bool> {
+        Binding(
+            get: { aiNotice == .answeredOnDevice },
+            set: { if !$0 { assistant.dismissNotice(for: session.noteID) } }
         )
     }
 
     @ViewBuilder
     private var aiErrorActions: some View {
-        if pccQuotaLimitReached && SimpleTextNotesAI.canShowQuotaLimitIncreaseOptions {
+        if case .failed(_, true) = aiNotice, SimpleTextNotesAI.canShowQuotaLimitIncreaseOptions {
             Button("ai_pcc_quota_options_button") { SimpleTextNotesAI.showQuotaLimitIncreaseOptions() }
         }
         Button("ok_button", role: .cancel) { }
@@ -311,7 +327,7 @@ struct NoteDetailView: View {
 
     @ViewBuilder
     private var aiErrorMessage: some View {
-        if let msg = aiError { Text(msg) } else { Text("ai_generation_failed_message") }
+        if case .failed(let message, _) = aiNotice { Text(message) } else { Text("ai_generation_failed_message") }
     }
 
     @ViewBuilder
@@ -320,34 +336,6 @@ struct NoteDetailView: View {
             Button("ai_pcc_quota_options_button") { SimpleTextNotesAI.showQuotaLimitIncreaseOptions() }
         }
         Button("ok_button", role: .cancel) { }
-    }
-
-    // MARK: - Modification timestamp
-
-    private static let timestampDebounceInterval: Duration = .seconds(1)
-
-    /// Coalesce the `updatedAt` write. Stamping it on every keystroke re-sorts the
-    /// sidebar while the user types and pushes a CloudKit change per character.
-    private func scheduleTimestampUpdate() {
-        let pending = timestampUpdate
-        pending.isPending = true
-        pending.task?.cancel()
-        pending.task = Task { @MainActor in
-            try? await Task.sleep(for: Self.timestampDebounceInterval)
-            guard !Task.isCancelled else { return }
-            commitTimestampUpdate()
-        }
-    }
-
-    /// Write any coalesced edit through immediately (also called when the editor closes).
-    private func commitTimestampUpdate() {
-        let pending = timestampUpdate
-        pending.task?.cancel()
-        pending.task = nil
-        guard pending.isPending else { return }
-        pending.isPending = false
-        guard note.modelContext != nil else { return }
-        note.updatedAt = Date()
     }
 
     // MARK: - Print and export
@@ -393,16 +381,8 @@ struct NoteDetailView: View {
 
     /// The note title, made safe for a file name; "Untitled" if there is none.
     private var exportFilename: String {
-        let unsafe = CharacterSet(charactersIn: "/\\:").union(.newlines).union(.controlCharacters)
-        let cleaned = note.title
-            .components(separatedBy: unsafe)
-            .joined(separator: "-")
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        let name = String(cleaned.prefix(Self.maxExportFilenameLength))
-        return name.isEmpty ? String(localized: "untitled_note") : name
+        NoteFile.name(forTitle: note.title, fallback: String(localized: "untitled_note"))
     }
-
-    private static let maxExportFilenameLength = 100
 
     private static var isPrintingAvailable: Bool {
         #if canImport(UIKit)
@@ -507,87 +487,10 @@ struct NoteDetailView: View {
         #elseif canImport(AppKit)
         clipboard = NSPasteboard.general.string(forType: .string)
         #endif
-        guard let text = clipboard else { return }
-
-        // Register undo so Cmd+Z restores the original content
-        let originalContent = note.content
-        undoManager?.registerUndo(withTarget: note) { note in
-            note.content = originalContent
-            note.updatedAt = Date()
-        }
-        undoManager?.setActionName(String(localized: "paste_button"))
-
-        note.content = note.content.isEmpty ? text : note.content + "\n\n" + text
-        note.updatedAt = Date()
+        guard let text = clipboard, !text.isEmpty else { return }
+        NoteTextInsertion.append(text, to: note, undoManager: undoManager,
+                                 actionName: String(localized: "paste_button"))
     }
-
-    // MARK: - AI
-
-    private static let maxTitleLength = 60
-    private static let maxContentLengthForTitleGeneration = 1000
-
-    @MainActor
-    private func generateTitle() async {
-        let content = note.content.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard note.title.isEmpty, !content.isEmpty else { return }
-        guard SimpleTextNotesAI.isAvailable else { return }
-
-        do {
-            let truncated = String(content.prefix(Self.maxContentLengthForTitleGeneration))
-            let generated = try await notesAI.respond(
-                to: "Generate a very short title (maximum \(Self.maxTitleLength) characters) for this note. Reply with only the title text, no quotes, no punctuation at the end, no explanation:\n\n\(truncated)"
-            )
-            // Re-check after the async gap: note must still be active and untitled
-            guard !generated.isEmpty, note.title.isEmpty, note.modelContext != nil else { return }
-            note.title = String(generated.prefix(Self.maxTitleLength))
-            note.updatedAt = Date()
-        } catch {
-            // Title generation failed silently; note keeps an empty title
-        }
-    }
-
-    @MainActor
-    private func generateContent() async {
-        guard SimpleTextNotesAI.isAvailable else { return }
-        isGenerating = true
-        defer { isGenerating = false }
-
-        do {
-            let prompt = note.content.trimmingCharacters(in: .whitespacesAndNewlines)
-
-            // Register undo before mutating content
-            let originalContent = note.content
-            undoManager?.registerUndo(withTarget: note) { note in
-                note.content = originalContent
-                note.updatedAt = Date()
-            }
-            undoManager?.setActionName(String(localized: "ai_button"))
-
-            pccQuotaLimitReached = false
-            let generated = try await notesAI.respond(
-                to: prompt,
-                instructions: "You are a helpful writing assistant. Improve, expand, or process the given note content.",
-                onQuotaLimitReached: { pccQuotaLimitReached = true }
-            )
-            // Reaching here after the limit means the on-device model answered instead.
-            showPCCQuotaNotice = pccQuotaLimitReached
-            guard !generated.isEmpty else { return }
-            note.content = "\(note.content)\n\n\(generated)"
-            note.updatedAt = Date()
-        } catch {
-            aiError = notesAI.wrap(error).localizedDescription
-        }
-    }
-}
-
-// MARK: - PendingEdit
-
-/// A debounced write scheduled while the user types. Kept in a class instead of `@State`
-/// values: replacing a `Task` in `@State` invalidates the view on every keystroke, which
-/// re-rendered the whole editor and made the text of large notes jump.
-private final class PendingEdit {
-    var task: Task<Void, Never>?
-    var isPending: Bool = false
 }
 
 // MARK: - NoteEditorFooter
@@ -598,8 +501,6 @@ private final class PendingEdit {
 /// small view, not `NoteDetailView` with its `TextEditor`, toolbar and menu commands.
 private struct NoteEditorFooter: View {
     let note: Note
-    /// Called on every content change (the parent debounces its `updatedAt` write).
-    let onContentChange: () -> Void
 
     // Read so the PCC note appears and disappears when consent changes in Settings.
     @AppStorage(PrivateCloudComputeConsent.storageKey) private var pccConsent: PrivateCloudComputeConsent = .undecided
@@ -625,7 +526,6 @@ private struct NoteEditorFooter: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 6)
         .onChange(of: note.content) {
-            onContentChange()
             scheduleCountUpdate(after: Self.countDebounceInterval)
         }
         .task { scheduleCountUpdate(after: nil) }
@@ -648,7 +548,7 @@ private struct NoteEditorFooter: View {
     private var wordCountText: String {
         let words: Int = textCounts?.words ?? 0
         let characters: Int = textCounts?.characters ?? 0
-        return String(format: String(localized: "word_count_format"), words, characters)
+        return PluralText.wordCount(words: words, characters: characters)
     }
 
     /// Recount once typing pauses. Counting walks the whole note, so it runs off the main
@@ -660,6 +560,7 @@ private struct NoteEditorFooter: View {
                 try? await Task.sleep(for: delay)
                 guard !Task.isCancelled else { return }
             }
+            guard note.isUsable else { return }
             let text = note.content
             guard let counts = await NoteTextCounts.count(text), !Task.isCancelled else { return }
             textCounts = counts
@@ -736,6 +637,11 @@ private final class ShareSheetAnchor {
     func present(activityItems: [Any]) {
         guard let view, let presenter = Self.topViewController(of: view.window) else { return }
         let controller = UIActivityViewController(activityItems: activityItems, applicationActivities: nil)
+        controller.completionWithItemsHandler = { _, _, _, _ in
+            for case let item as NoteShareItem in activityItems {
+                item.removeTemporaryFile()
+            }
+        }
         if let popover = controller.popoverPresentationController {
             popover.sourceView = view
             popover.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.midY, width: 0, height: 0)
@@ -803,18 +709,26 @@ private final class NoteShareItem: NSObject, UIActivityItemSource {
         subject
     }
 
-    /// Writes the text as UTF-8 to `<tmp>/<UUID>/<filename>.txt`. Falls back to plain text
-    /// (a generically named file) if that fails.
+    /// The file handed to Save to Files, if that was chosen.
+    private var temporaryFile: URL?
+
+    /// Falls back to plain text (a generically named file) if the file can't be written.
     private func writeTemporaryFile() -> URL? {
-        let directory = FileManager.default.temporaryDirectory
-            .appendingPathComponent(UUID().uuidString, isDirectory: true)
-        let fileURL = directory.appendingPathComponent(filename).appendingPathExtension("txt")
-        do {
-            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-            try Data(text.utf8).write(to: fileURL, options: .atomic)
-            return fileURL
-        } catch {
-            return nil
+        if let temporaryFile { return temporaryFile }
+        temporaryFile = NoteFile.writeTemporary(text: text, name: filename)
+        return temporaryFile
+    }
+
+    private static let temporaryFileLifetime: Duration = .seconds(60)
+
+    /// Deletes the file, with some delay in case the system is still copying it. Whatever is
+    /// left when the app quits is removed at the next launch.
+    func removeTemporaryFile() {
+        guard let file = temporaryFile else { return }
+        temporaryFile = nil
+        Task {
+            try? await Task.sleep(for: Self.temporaryFileLifetime)
+            NoteFile.removeTemporary(file)
         }
     }
 }

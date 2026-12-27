@@ -4,9 +4,32 @@ import SwiftData
 // MARK: - Read-only view for a trashed note
 
 private struct TrashedNoteDetailView: View {
-    let note: Note
+    /// Looked up by id: the note can be purged, or restored on another device, while it is
+    /// on screen, and a deleted note must not be read any more.
+    @Query private var matches: [Note]
+    @Environment(\.dismiss) private var dismiss
+
+    init(noteID: UUID) {
+        _matches = Query(filter: #Predicate<Note> { $0.id == noteID && $0.isTrashed == true })
+    }
 
     var body: some View {
+        Group {
+            if let note = matches.first {
+                content(of: note)
+            } else {
+                ContentUnavailableView("no_note_selected_title", systemImage: "trash")
+            }
+        }
+        .onChange(of: matches.isEmpty) { _, isGone in
+            if isGone { dismiss() }
+        }
+        #if os(iOS)
+        .navigationBarTitleDisplayMode(.inline)
+        #endif
+    }
+
+    private func content(of note: Note) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 if !note.title.isEmpty {
@@ -24,16 +47,24 @@ private struct TrashedNoteDetailView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .navigationTitle(note.title.isEmpty ? String(localized: "untitled_note") : note.title)
-        #if os(iOS)
-        .navigationBarTitleDisplayMode(.inline)
-        #endif
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button {
+                    // Leaves this view through the query above.
+                    note.restoreFromTrash()
+                } label: {
+                    Label("restore_note_button", systemImage: "arrow.uturn.backward")
+                }
+                .help("restore_note_button")
+            }
+        }
     }
 }
 
 // MARK: - TrashView
 
 struct TrashView: View {
-    @Query(filter: #Predicate<Note> { $0.isTrashed == true }, sort: \Note.updatedAt, order: .reverse) private var trashedNotes: [Note]
+    @Query(filter: #Predicate<Note> { $0.isTrashed == true }) private var trashedNotes: [Note]
     @Environment(\.modelContext) private var modelContext
     @State private var showEmptyTrashConfirmation: Bool = false
     @State private var noteToDelete: Note?
@@ -60,8 +91,8 @@ struct TrashView: View {
                 )
             } else {
                 List {
-                    ForEach(trashedNotes) { note in
-                        NavigationLink(destination: TrashedNoteDetailView(note: note)) {
+                    ForEach(NoteListOrder.trash(trashedNotes)) { note in
+                        NavigationLink(destination: TrashedNoteDetailView(noteID: note.id)) {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(note.title.isEmpty ? String(localized: "untitled_note") : note.title)
                                     .font(.headline)
@@ -73,7 +104,7 @@ struct TrashView: View {
                                 }
                                 let daysRemaining = Note.trashRetentionDays - daysInTrash(for: note)
                                 if daysRemaining > 0 {
-                                    Text(String(format: String(localized: "days_until_deletion_format"), daysRemaining))
+                                    Text(PluralText.daysUntilDeletion(daysRemaining))
                                         .font(.caption2)
                                         .foregroundStyle(.tertiary)
                                 } else {
@@ -85,20 +116,15 @@ struct TrashView: View {
                             .padding(.vertical, 4)
                         }
                         .swipeActions(edge: .leading) {
-                            Button {
-                                note.deletedAt = nil
-                                note.isTrashed = false
-                            } label: {
-                                Label("restore_note_button", systemImage: "arrow.uturn.backward")
-                            }
-                            .tint(.green)
+                            restoreButton(for: note)
+                                .tint(.green)
                         }
                         .swipeActions(edge: .trailing) {
-                            Button(role: .destructive) {
-                                noteToDelete = note
-                            } label: {
-                                Label("delete_permanently_button", systemImage: "trash.fill")
-                            }
+                            deleteButton(for: note)
+                        }
+                        .contextMenu {
+                            restoreButton(for: note)
+                            deleteButton(for: note)
                         }
                     }
                 }
@@ -139,7 +165,7 @@ struct TrashView: View {
             )
         ) {
             Button("delete_permanently_confirm_action", role: .destructive) {
-                if let note = noteToDelete {
+                if let note = noteToDelete, note.isUsable, note.isTrashed {
                     modelContext.delete(note)
                 }
                 noteToDelete = nil
@@ -147,6 +173,22 @@ struct TrashView: View {
             Button("cancel_button", role: .cancel) { noteToDelete = nil }
         } message: {
             Text("delete_permanently_confirm_message")
+        }
+    }
+
+    private func restoreButton(for note: Note) -> some View {
+        Button {
+            note.restoreFromTrash()
+        } label: {
+            Label("restore_note_button", systemImage: "arrow.uturn.backward")
+        }
+    }
+
+    private func deleteButton(for note: Note) -> some View {
+        Button(role: .destructive) {
+            noteToDelete = note
+        } label: {
+            Label("delete_permanently_button", systemImage: "trash.fill")
         }
     }
 }

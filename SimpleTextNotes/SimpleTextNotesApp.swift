@@ -3,32 +3,57 @@ import SwiftData
 
 @main
 struct SimpleTextNotesApp: App {
-    private let modelContainer: ModelContainer?
-    private let initializationError: String?
+    private let model: AppModel
 
     init() {
-        let schema = Schema([Note.self])
-        let modelConfiguration = ModelConfiguration(schema: schema, cloudKitDatabase: .private("iCloud.de.futural.simpletextnotes.v2"))
-        do {
-            self.modelContainer = try ModelContainer(for: schema, configurations: [modelConfiguration])
-            self.initializationError = nil
-        } catch {
-            self.modelContainer = nil
-            self.initializationError = error.localizedDescription
-        }
+        // Opens the database right here rather than with the first window: iCloud also
+        // launches the app in the background, without any window.
+        model = AppModel()
     }
 
     var body: some Scene {
         WindowGroup {
-            if let container = modelContainer {
-                ContentView()
-                    .modelContainer(container)
-            } else {
-                DatabaseErrorView(message: initializationError ?? String(localized: "database_error_unknown_message"))
-            }
+            RootView(model: model)
         }
         .commands {
             NoteCommands()
+        }
+    }
+}
+
+// MARK: - RootView
+
+/// One window: the notes, or the error screen while the database can't be opened.
+private struct RootView: View {
+    let model: AppModel
+    @Environment(\.scenePhase) private var scenePhase
+
+    var body: some View {
+        Group {
+            if let container = model.container {
+                ContentView()
+                    .modelContainer(container)
+                    .task { model.start() }
+            } else {
+                DatabaseErrorView(
+                    message: model.databaseError ?? String(localized: "database_error_unknown_message"),
+                    retry: model.openDatabase
+                )
+            }
+        }
+        .environment(model)
+        .environment(model.assistant)
+        .environment(model.titleGenerationState)
+        .environment(model.syncMonitor)
+        .onChange(of: scenePhase, initial: true) { _, phase in
+            if phase == .active {
+                model.windowBecameActive()
+            } else {
+                model.windowResignedActive()
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .sharedInboxDidChange)) { _ in
+            model.importSharedNotes()
         }
     }
 }
@@ -104,8 +129,19 @@ private struct NoteCommands: Commands {
 
 private struct DatabaseErrorView: View {
     let message: String
+    let retry: () -> Void
 
     var body: some View {
+        // Scrolls, so that the button stays reachable at the largest text sizes.
+        ScrollView {
+            content
+                .frame(maxWidth: .infinity)
+                .padding(32)
+        }
+        .defaultScrollAnchor(.center)
+    }
+
+    private var content: some View {
         VStack(spacing: 20) {
             Image(systemName: "exclamationmark.triangle.fill")
                 .font(.system(size: 56))
@@ -116,11 +152,16 @@ private struct DatabaseErrorView: View {
                 .font(.body)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
+            Text("database_error_safe_message")
+                .font(.body)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+            Button("retry_button", action: retry)
+                .buttonStyle(.borderedProminent)
             Text(message)
                 .font(.caption)
                 .foregroundStyle(.tertiary)
                 .multilineTextAlignment(.center)
         }
-        .padding(32)
     }
 }

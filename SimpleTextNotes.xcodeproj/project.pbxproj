@@ -22,6 +22,7 @@
 		AA000001013 /* TitleGenerationState.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000002016 /* TitleGenerationState.swift */; };
 		AA000001014 /* CloudKitSyncMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000002017 /* CloudKitSyncMonitor.swift */; };
 		AA001001001 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = AA001002001 /* Localizable.strings */; };
+		AA000001015 /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000002018 /* AppModel.swift */; };
 		AA000001016 /* NoteAssistant.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000002019 /* NoteAssistant.swift */; };
 		AA000001017 /* NoteTitle.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000002020 /* NoteTitle.swift */; };
 		AA000001018 /* NoteEditSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000002021 /* NoteEditSession.swift */; };
@@ -123,6 +124,7 @@
 		AA001002033 /* sk */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = sk; path = sk.lproj/Localizable.strings; sourceTree = "<group>"; };
 		AA001002034 /* hr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = hr; path = hr.lproj/Localizable.strings; sourceTree = "<group>"; };
 		AA001002035 /* ca */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ca; path = ca.lproj/Localizable.strings; sourceTree = "<group>"; };
+		AA000002018 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
 		AA000002019 /* NoteAssistant.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteAssistant.swift; sourceTree = "<group>"; };
 		AA000002020 /* NoteTitle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteTitle.swift; sourceTree = "<group>"; };
 		AA000002021 /* NoteEditSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteEditSession.swift; sourceTree = "<group>"; };
@@ -227,6 +229,7 @@
 				1F97346D2F48EB2200789962 /* Info.plist */,
 				AA000002001 /* SimpleTextNotesApp.swift */,
 				AA000002002 /* ContentView.swift */,
+				AA000002018 /* AppModel.swift */,
 				AA000002017 /* CloudKitSyncMonitor.swift */,
 				AA000003004 /* Models */,
 				AA000003005 /* AI */,
@@ -487,6 +490,7 @@
 				AA000001011 /* SimpleTextNotesAI.swift in Sources */,
 				AA000001013 /* TitleGenerationState.swift in Sources */,
 				AA000001014 /* CloudKitSyncMonitor.swift in Sources */,
+				AA000001015 /* AppModel.swift in Sources */,
 				AA000001016 /* NoteAssistant.swift in Sources */,
 				AA000001017 /* NoteTitle.swift in Sources */,
 				AA000001018 /* NoteEditSession.swift in Sources */,
