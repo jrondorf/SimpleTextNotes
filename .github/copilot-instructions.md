@@ -16,50 +16,55 @@
 
 ## Architecture
 
-The app follows **MVVM with reactive programming** using SwiftUI property wrappers:
+SwiftUI with `@Observable` objects. Work that must happen once for the whole app lives in `AppModel`; every window has its own `ContentView`:
 
 ```
-SimpleTextNotesApp (@main)
-  └─ ModelContainer (SwiftData + CloudKit)
+SimpleTextNotesApp (@main), owns AppModel
+  ├─ AppModel — ModelContainer (SwiftData + CloudKit), CloudKitSyncMonitor, shared-notes import,
+  │             trash purge, notes list for the share extension, TitleGenerationState, NoteAssistant
+  └─ RootView (one per window)
+       ├─ DatabaseErrorView — retry when the database can't be opened
        └─ ContentView (NavigationSplitView)
              ├─ NoteListView   — @Query, search/filter/sort, swipe-to-delete, pin, trash toolbar, sync indicator
-             ├─ NoteDetailView — @Bindable, edit title/content, clipboard, share, delete, pin, AI button, word count
-             └─ TrashView      — sheet with NavigationStack; soft-deleted notes readable; restore / purge actions
+             ├─ NoteDetailView — edit title/content, clipboard, share, delete, pin, AI button, word count
+             └─ TrashView      — sheet with NavigationStack; soft-deleted notes readable; restore / delete
 ```
 
 - `@Model` — marks `Note` as a SwiftData persistent class
 - `@Query` — fetches and observes notes reactively in `NoteListView`
-- `@Bindable` — enables two-way binding between `NoteDetailView` and a `Note` instance
+- `@Bindable` — two-way binding; `NoteDetailView` binds to a `NoteEditSession`, not to the `Note`
 - `@Binding` — passes state between parent and child views
-- `onChange()` — triggers side effects like updating the `updatedAt` timestamp
-- `@Observable` — used by `SimpleTextNotesAI`, `TitleGenerationState`, and `CloudSyncMonitor` for reactive state
+- `@Observable` — used by `SimpleTextNotesAI`, `NoteAssistant`, `TitleGenerationState`, `CloudKitSyncMonitor` and `AppModel` for reactive state
 
 ## Project File Structure
 
 ```
+Shared/                        # Compiled into the app AND the share extension
+├── SharedInbox.swift          # App-group UserDefaults: pending entries, notes list, lock, notification
+└── SharedText.swift           # Reads text from share attachments
 SimpleTextNotes/
-├── SimpleTextNotesApp.swift   # @main app entry point, ModelContainer setup, DatabaseErrorView
-├── ContentView.swift          # NavigationSplitView, selectedNote state, trash purge on launch,
-│                              # CloudSyncMonitor class (inline), environment injection
-├── Models/
-│   └── Note.swift             # SwiftData @Model (id, title, content, createdAt, updatedAt, deletedAt, isPinned)
-├── AI/
-│   ├── SimpleTextNotesAI.swift    # @Observable wrapper around FoundationModels (Apple Intelligence)
-│   └── TitleGenerationState.swift # @Observable class; stores Tasks and in-progress IDs for AI title generation
-├── Views/
-│   ├── NoteListView.swift     # List with @Query, search, sort menu, pin swipe, trash toolbar, sync indicator
-│   ├── NoteDetailView.swift   # Editor with toolbar: pin, share, AI, copy, paste, delete; word count footer in a private `NoteEditorFooter` (cached, recounted off the main actor 0.5 s after typing pauses; the only view that observes `note.content`, so typing never re-renders the `TextEditor`)
-│   ├── TrashView.swift        # Sheet with NavigationLink → TrashedNoteDetailView; restore / empty trash
-│   └── SettingsView.swift     # App settings sheet (font style + size)
-└── SimpleTextNotesTests/
-    └── SimpleTextNotesTests.swift  # XCTest unit tests for Note model
+├── SimpleTextNotesApp.swift   # @main, RootView, DatabaseErrorView, menu commands
+├── AppModel.swift             # App-wide work, once for all windows
+├── ContentView.swift          # NavigationSplitView, selectedNote state, consent question
+├── CloudKitSyncMonitor.swift  # Sync events and state
+├── Models/                    # Note (the only @Model), TrashPurge, SharedNotesImporter, NoteEditSession,
+│                              # NoteTextInsertion, NoteListOrder, NoteFile, PluralText
+├── AI/                        # SimpleTextNotesAI (models, consent), NoteAssistant (requests and state),
+│                              # NoteTitle (prompt, clean-up), TitleGenerationState (tasks)
+└── Views/                     # NoteListView, NoteDetailView, TrashView, SettingsView
+ShareExtension/                # Share sheet UI, own translations
+SimpleTextNotesTests/          # NoteTests, note logic, shared inbox, AI with fake models, translations
 ```
+
+Only `ShareExtension/` picks up new files by itself. A new Swift file anywhere else must be added to `project.pbxproj` by hand (file reference, build file, group, Sources phase), in `Shared/` for both targets.
+
+In `NoteDetailView` only the private `NoteEditorFooter` (and the Mac's share link) observes `note.content`, so typing never re-renders the `TextEditor`. Keep it that way: don't read `note.content` in the view's `body`.
 
 ## Coding Conventions
 
 ### Naming
 - **Types** (structs, classes, enums): `PascalCase` — e.g., `NoteDetailView`, `NoteListView`
-- **Variables and properties**: `camelCase` — e.g., `selectedNote`, `displayedNotes`, `updatedAt`
+- **Variables and properties**: `camelCase` — e.g., `selectedNote`, `shownNotes`, `updatedAt`
 - **Private members**: marked with `private` keyword
 - **File names**: match the primary type they contain, using `PascalCase`
 
@@ -71,7 +76,7 @@ SimpleTextNotes/
 - Use `@Environment(\.modelContext)` to access the data context for insert/delete
 - Use `@Environment(\.undoManager)` to register undos for programmatic content changes
 - Use `@ScaledMetric(relativeTo:)` for font sizes that respect Dynamic Type
-- Prefer computed properties for derived values (e.g., `displayedNotes`)
+- Prefer computed properties for derived values (e.g., `shownNotes`)
 - Use `.searchable()` modifier with a `searchText` state variable for search
 - Use `ContentUnavailableView` for empty or unselected states
 - Use `ShareLink` for sharing (the note toolbar's Share off Catalyst is the exception: it uses `UIActivityViewController` so the sheet can offer Print)
@@ -81,9 +86,9 @@ SimpleTextNotes/
 - All model properties should have default values
 - Access `ModelContext` via `@Environment(\.modelContext)`
 - Use `modelContext.insert()` to add and `modelContext.delete()` to remove objects
-- No explicit save is needed — SwiftData auto-saves
+- SwiftData auto-saves. Call `save()` only in `SharedNotesImporter` and `TrashPurge`, where something irreversible depends on the note being on disk
 - Use `FetchDescriptor(predicate:)` (not `filter:`) when constructing descriptors for imperative fetches
-- After any `await` that follows a SwiftData model mutation, guard with `note.modelContext != nil` to handle deleted notes
+- After any `await`, look the note up again with `context.activeNote(id:)`; without an `await`, check `note.isUsable`. Reading a deleted note can crash
 
 ### Platform-Specific Code
 - Use conditional compilation for platform differences:
@@ -114,19 +119,20 @@ class Note {
     var updatedAt: Date = Date()
     var deletedAt: Date? = nil
     var isPinned: Bool = false
+    var isTrashed: Bool = false   // mirrors deletedAt != nil
 
     static let trashRetentionDays: Int = 30
 }
 ```
 
 - Title and content default to empty strings (not optional)
-- `updatedAt` must be updated whenever the user modifies the note
+- `updatedAt` changes only when the user (or an action they started) modifies the note, never because iCloud delivered a change: the editor's bindings go through `NoteEditSession`, don't use `onChange` of the title or text for it
+- No property may be renamed, removed or retyped; a new one needs a default value and a deployed CloudKit schema
 - Notes are sorted by the user's chosen sort option (Last Modified / Created Date / Title) with pinned notes always first
-- `deletedAt` is `nil` for active notes and set to the deletion date when moved to trash
+- `deletedAt` and `isTrashed` always change together: use `moveToTrash()` / `restoreFromTrash()`
 - `isPinned` controls whether a note appears at the top of the list regardless of sort order
 - `trashRetentionDays` (30) is the shared constant governing both purge logic and the UI countdown
-- `NoteListView` queries only active notes: `@Query(filter: #Predicate { $0.deletedAt == nil })`
-- On app launch, `ContentView` purges any notes trashed more than `trashRetentionDays` days ago using a predicate that includes the cutoff date
+- `NoteListView` queries only active notes: `@Query(filter: #Predicate { $0.isTrashed == false })`
 
 ## Navigation & Selection
 
@@ -134,19 +140,21 @@ class Note {
 - `NoteListView` receives `@Binding var selectedNote: Note?` and uses `List(selection: $selectedNote)` with `NavigationLink(value: note)`
 - When a note is moved to trash or deleted, `selectedNote` is explicitly set to `nil`
 - `NoteListView` uses `.onChange(of: notes)` to clear `selectedNote` if it is no longer in the active notes array (e.g., deleted from another device via CloudKit)
+- `TrashView` navigates by note id and leaves the detail page when the note is gone
 
 ## Apple Intelligence (AI)
 
 The app integrates Apple Intelligence via `FoundationModels` (iOS 26 / macOS 26+). All AI code is gated behind `#if canImport(FoundationModels)` and `#available(iOS 26.0, macOS 26.0, *)` so the app remains fully functional on devices without Apple Intelligence.
 
-- **`SimpleTextNotesAI`** — `@Observable` class injected via the environment from `ContentView` (not instantiated per-view):
+- **`SimpleTextNotesAI`** — `@Observable` class, one instance owned by `NoteAssistant`; the models behind it are `NoteLanguageModel`s that tests replace:
   - `isAvailable: Bool` — static guard checked before rendering any AI UI
   - `respond(to:instructions:)` — runs a prompt and returns the trimmed text; sessions are built privately inside this class
   - Private Cloud Compute (iOS 27+): `respond` uses `PrivateCloudComputeLanguageModel` only when the user consented (`@AppStorage("aiPrivateCloudComputeConsent")`, `PrivateCloudComputeConsent` = `undecided`/`granted`/`denied`) and `isPrivateCloudComputeSupported`; otherwise, or when a PCC request fails, it falls back to the on-device model if that is ready. `isAvailable` is true when either path works (`isOnDeviceModelAvailable` or consented PCC). On `PrivateCloudComputeLanguageModel.Error.quotaLimitReached`, `respond` calls its `onQuotaLimitReached` callback; the sparkles button then shows a notice or error with a "Show Options" button (`showQuotaLimitIncreaseOptions()`). While PCC is in use, the editor footer shows a "AI via Private Cloud Compute" note. `ContentView` asks once via an alert while consent is `undecided`; `SettingsView` has a toggle to change it. Requires the `com.apple.developer.private-cloud-compute` entitlement in both entitlements files.
-  - `wrap(_:)` — normalizes errors into `SimpleTextNotesAIError` (`.modelUnavailable` / `.generationFailed`)
-- **`TitleGenerationState`** — `@Observable` class injected via the environment; stores both in-progress IDs (for the animated dots indicator) **and** the `Task` objects (so tasks survive the view lifecycle). Use `startTask(_:for:showIndicator:)` / `markDone(_:)` / `cancelTask(for:)`.
-- **AI button in `NoteDetailView`** — only rendered when `SimpleTextNotesAI.isAvailable`; uses `note.content` as the prompt; shows an informational alert if content is empty; appends generated output; shows an error alert on failure; registers an **undo operation** via `@Environment(\.undoManager)` before mutating content
-- **Auto title generation** — triggered on `NoteDetailView.onDisappear` when the note title is empty; task is stored in `TitleGenerationState` (not in `@State`); a `guard note.modelContext != nil` check protects against race conditions after the async gap
+  - `wrap(_:)` — normalizes errors into `SimpleTextNotesAIError` (`.modelUnavailable` / `.noteTooLong` / `.generationFailed`)
+- **`NoteAssistant`** — injected via the environment; runs auto-titles and sparkles requests and keeps their progress and errors by note id, so they survive closing the editor. Call `noteTrashed(_:)` when a note goes to the trash
+- **`TitleGenerationState`** — stores the in-progress IDs (for the animated dots indicator) **and** the `Task` objects. Use `start(for:showIndicator:operation:)` / `cancelTask(for:)`
+- **AI button in `NoteDetailView`** — only rendered when `SimpleTextNotesAI.isAvailable`; calls `improve(_:undoManager:)`; shows an informational alert if content is empty, and an error alert on failure
+- **Auto title generation** — `generateTitleIfNeeded(for:showIndicator:)` when the editor closes on an untitled note and after a share; never for trashed notes. The title is in the note's language, cut at a word (`NoteTitle`)
 
 ### Conditional compilation pattern for FoundationModels
 
@@ -166,16 +174,20 @@ if #available(iOS 26.0, macOS 26.0, *) {
 
 ## Trash / Soft-Delete
 
-Notes are soft-deleted by setting `deletedAt` rather than removed from the store immediately.
+Notes are soft-deleted (`moveToTrash()`) rather than removed from the store immediately.
 
-- **Move to trash** — sets `note.deletedAt = Date()`; the note disappears from `NoteListView` immediately
-- **`TrashView`** — accessible via a toolbar button in `NoteListView`; lists trashed notes with a countdown of days remaining before permanent deletion; notes with `daysRemaining <= 0` show "Pending deletion" in red; swipe-left to **restore**, swipe-right to open a **confirmation alert** before permanently deleting; tap to read the note via `TrashedNoteDetailView` (read-only, inside the same `NavigationStack`); "Empty Trash" toolbar button purges all trashed notes after confirmation
-- **Purge on launch** — `ContentView` calls `purgeOldTrashNotes()` at startup using a `FetchDescriptor` with a predicate that includes the cutoff date (only expired notes are fetched); errors are caught and logged
+- **Move to trash** — `note.moveToTrash()`; the note disappears from `NoteListView` immediately
+- **`TrashView`** — accessible via a toolbar button in `NoteListView`; lists trashed notes, most recently deleted first, with a countdown of days remaining before permanent deletion; notes with `daysRemaining <= 0` show "Pending deletion" in red; swipe-left to **restore**, swipe-right to open a **confirmation alert** before permanently deleting; both are also in the context menu; tap to read the note via `TrashedNoteDetailView` (read-only, with a Restore button); "Empty Trash" toolbar button purges all trashed notes after confirmation
+- **Purge** — `AppModel` runs `TrashPurge` only shortly after a successful iCloud *import* (or without an iCloud account), because another device may have restored a note in the meantime. Never purge at launch
 - **Delete confirmation** — the delete action in `NoteDetailView` shows a confirmation alert before moving the note to trash
 
 ## iCloud Sync Status
 
-`CloudSyncMonitor` is an `@Observable` class defined in `ContentView.swift` and injected into the environment. It listens for `NSPersistentStoreRemoteChange` notifications (fired by SwiftData's CloudKit backend) and exposes `isSyncing: Bool`. `NoteListView` reads this from the environment and shows a `ProgressView` in the toolbar for 2 seconds after each remote change event.
+`CloudKitSyncMonitor` observes `NSPersistentCloudKitContainer.eventChangedNotification` and exposes `syncState` (`.notSyncing`, `.syncing`, `.synced`, `.error`, `.noAccount`), worked out by the testable `CloudKitSyncStatus`. `NoteListView` shows it as a toolbar symbol; for `.error` and `.noAccount` it is a button that explains the problem.
+
+## Share Extension
+
+The extension never touches SwiftData. It writes entries to the app group through `SharedInbox`; `SharedNotesImporter` inserts the note, saves, and only then removes the entry. A repeated import must not duplicate anything, and entries of older extensions (without `id` or `action`) must keep importing.
 
 ## Pinning
 
@@ -187,16 +199,16 @@ Pinned notes always appear at the top of the list regardless of the active sort 
 
 ## Sorting
 
-The active sort option is stored in `@AppStorage("noteSortOption")` and applied client-side in `NoteListView.displayedNotes`. Options:
+The active sort option is stored in `@AppStorage("noteSortOption")` and applied client-side in `NoteListOrder.displayed`. Options:
 - **Last Modified** (`updatedAt` descending) — default
 - **Created Date** (`createdAt` descending)
-- **Title** (ascending, locale-aware)
+- **Title** (ascending, locale-aware, numbers by value, untitled notes last)
 
 The sort is exposed as a `Menu` picker in the `NoteListView` toolbar.
 
 ## Undo Support
 
-Programmatic content mutations (paste and AI generation) register undo operations via `@Environment(\.undoManager)` before mutating `note.content`. This makes them reversible with Cmd+Z on macOS or shake-to-undo on iOS. Native `TextEditor` typing undo is handled automatically by the system.
+Paste and AI generation go through `NoteTextInsertion.append`. Its undo removes exactly the inserted text; never restore a copy of the old content, which would delete what was typed since. `NoteDetailView` drops a note's undo actions when it disappears. Native `TextEditor` typing undo is handled by the system.
 
 ## Keyboard Shortcuts (macOS / Hardware Keyboard)
 
@@ -228,7 +240,7 @@ xcodebuild -scheme SimpleTextNotes -configuration Debug -destination 'platform=i
 
 CI: `.github/workflows/build.yml` builds and tests on an iPhone simulator and builds for Mac Catalyst on GitHub's `xcode-27` runner (Xcode pinned via `DEVELOPER_DIR`; no secrets — the test job signs to run locally with `CODE_SIGN_IDENTITY=-` because CloudKit crashes an app without entitlements, the Catalyst build is unsigned) for pushes to `main` and every pull request.
 
-Tests live in `SimpleTextNotesTests/SimpleTextNotesTests.swift` and use XCTest with an in-memory `ModelContainer`. All tests are in the `NoteTests` class.
+Tests live in `SimpleTextNotesTests/` and use XCTest with an in-memory `ModelContainer`. Put logic outside the views so it can be tested.
 
 ## Key Design Decisions
 
@@ -238,10 +250,10 @@ Tests live in `SimpleTextNotesTests/SimpleTextNotesTests.swift` and use XCTest w
 | `NavigationSplitView` | Single code path for iPhone (drawer), iPad (split view), and macOS (panels) |
 | No external dependencies | Keeps the project lean and maintainable with only Apple frameworks |
 | CloudKit via entitlements | Seamless iCloud sync without additional code |
-| `@Bindable` for model editing | Direct two-way binding to persistent model properties |
+| `NoteEditSession` for editing | Tells the user's edits from changes that iCloud delivers |
 | Soft-delete (trash) | 30-day retention window; notes are recoverable before permanent purge |
 | `FoundationModels` for AI | Uses on-device Apple Intelligence; fully gated so the app works without it |
-| `@Observable` for AI state | `SimpleTextNotesAI`, `TitleGenerationState`, and `CloudSyncMonitor` use `@Observable` (not `ObservableObject`) |
+| `@Observable` for AI state | `SimpleTextNotesAI`, `TitleGenerationState`, and `CloudKitSyncMonitor` use `@Observable` (not `ObservableObject`) |
 | `Note?` selection (not `UUID?`) | Direct model reference eliminates the need for a secondary `@Query` in ContentView to resolve the selection |
 | `@ScaledMetric` for font sizes | Editor font sizes scale with the system Dynamic Type / Accessibility setting |
 | `ShareLink` for sharing | Native system share sheet; no custom code needed (except the note toolbar's Share off Catalyst, which needs `UIActivityViewController` for Print) |
@@ -249,13 +261,13 @@ Tests live in `SimpleTextNotesTests/SimpleTextNotesTests.swift` and use XCTest w
 
 ## Localization
 
-- 34 languages live in `SimpleTextNotes/*.lproj/Localizable.strings`, 86 keys each. `en` is the
+- 34 languages live in `SimpleTextNotes/*.lproj/Localizable.strings`, 95 keys each. `en` is the
   development language and the source of truth; every other file must carry the identical key set.
 - The share extension has its own separate table under `ShareExtension/*.lproj`, 34 locales with
-  11 `share_*` keys, resolved against the appex bundle. Keys do not cross between the two tables.
+  13 `share_*` keys, resolved against the appex bundle. Keys do not cross between the two tables.
 - Views pass the **key** straight to SwiftUI (`Text("untitled_note")`,
   `Label("copy_button", systemImage:)`), use `String(localized:)` when a `String` is needed
-  imperatively, and `String(format: String(localized: "word_count_format"), …)` for formatted ones.
+  imperatively. Texts with plural forms are in `Localizable.stringsdict`; format them with `PluralText`.
 - Keys are `snake_case`, suffixed by role (`_button`, `_title`, `_message`, `_label`, `_prompt`,
   `_placeholder`, `_format`, `_navigation_title`).
 - The 33 translation files share a key **order** that differs from `en` — follow the translations.
@@ -266,16 +278,16 @@ Tests live in `SimpleTextNotesTests/SimpleTextNotesTests.swift` and use XCTest w
 
 ## What to Avoid
 
-- Do not use `CoreData` — the project uses SwiftData
+- Do not use `CoreData` for app data — the project uses SwiftData
 - Do not add external package dependencies without a clear reason
 - Do not use `UIKit` or `AppKit` types directly in shared view code — use conditional compilation
-- Do not call `modelContext.save()` explicitly — SwiftData handles this automatically
+- Do not call `modelContext.save()` outside `SharedNotesImporter` and `TrashPurge`
 - Do not use `ObservableObject` / `@ObservedObject` — use `@Bindable` with `@Model` or `@Observable` instead
-- Do not instantiate `SimpleTextNotesAI` inside `NoteDetailView` — read it from `@Environment(SimpleTextNotesAI.self)`
+- Do not instantiate `SimpleTextNotesAI` inside a view — start requests through `@Environment(NoteAssistant.self)`
 - Do not call `LanguageModelSession` directly — route through `SimpleTextNotesAI` so availability checks are centralized
-- Do not hard-delete notes in response to user "delete" actions — move them to trash by setting `deletedAt`; only `purgeOldTrashNotes()` and the permanent-delete action in `TrashView` should hard-delete
+- Do not hard-delete notes in response to user "delete" actions — move them to trash with `moveToTrash()`; only `TrashPurge` and the permanent-delete action in `TrashView` should hard-delete
 - Do not use `FetchDescriptor(filter:)` — SwiftData uses `FetchDescriptor(predicate:)`
-- Do not store `Task` references for title generation in `@State` inside `NoteDetailView` — use `TitleGenerationState.startTask(_:for:showIndicator:)` so tasks survive the view lifecycle
+- Do not store `Task` references for title generation in `@State` inside `NoteDetailView` — use `NoteAssistant` so tasks survive the view lifecycle
 - Do not use fixed numeric font sizes in the editor — use `effectiveFontSize` (derived from `@ScaledMetric` properties) so they scale with Dynamic Type
 - Do not hardcode a user-facing English string in the main app or the share extension — add a
   localized key to all 34 `.strings` files of whichever table the code reads from
