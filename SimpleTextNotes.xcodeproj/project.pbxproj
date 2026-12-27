@@ -22,6 +22,7 @@
 		AA000001013 /* TitleGenerationState.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000002016 /* TitleGenerationState.swift */; };
 		AA000001014 /* CloudKitSyncMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000002017 /* CloudKitSyncMonitor.swift */; };
 		AA001001001 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = AA001002001 /* Localizable.strings */; };
+		AA000001033 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = AA000002034 /* PrivacyInfo.xcprivacy */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -108,6 +109,7 @@
 		AA001002033 /* sk */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = sk; path = sk.lproj/Localizable.strings; sourceTree = "<group>"; };
 		AA001002034 /* hr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = hr; path = hr.lproj/Localizable.strings; sourceTree = "<group>"; };
 		AA001002035 /* ca */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ca; path = ca.lproj/Localizable.strings; sourceTree = "<group>"; };
+		AA000002034 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -174,6 +176,7 @@
 				AA000002011 /* SimpleTextNotes.entitlements */,
 				AA000002013 /* Settings.bundle */,
 				AA001002001 /* Localizable.strings */,
+				AA000002034 /* PrivacyInfo.xcprivacy */,
 			);
 			path = SimpleTextNotes;
 			sourceTree = "<group>";
@@ -382,6 +385,7 @@
 				AA000001007 /* Assets.xcassets in Resources */,
 				AA000001010 /* Settings.bundle in Resources */,
 				AA001001001 /* Localizable.strings in Resources */,
+				AA000001033 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
