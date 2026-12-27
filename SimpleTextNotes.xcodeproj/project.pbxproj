@@ -153,6 +153,7 @@
 			isa = PBXGroup;
 			children = (
 				AA000003002 /* SimpleTextNotes */,
+				AA000003008 /* Shared */,
 				AA000003007 /* SimpleTextNotesTests */,
 				1F4D20472FCB822B003670EB /* ShareExtension */,
 				AA000003003 /* Products */,
@@ -221,6 +222,13 @@
 				AA000002008 /* SimpleTextNotesTests.swift */,
 			);
 			path = SimpleTextNotesTests;
+			sourceTree = "<group>";
+		};
+		AA000003008 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			path = Shared;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
