@@ -32,3 +32,9 @@
 
 /* Button that closes the destination picker */
 "share_done_button" = "Selesai";
+
+/* Title of the alert shown when the shared content can't be saved */
+"share_unsupported_title" = "Konten ini tidak dapat disimpan";
+
+/* Message of the alert shown when the shared content isn't text or a link, or is too large */
+"share_unsupported_message" = "Hanya teks dan tautan yang dapat disimpan dalam catatan, dan teksnya tidak boleh terlalu panjang.";

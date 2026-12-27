@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>word_count_format</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@words@, %2$#@characters@</string>
+		<key>words</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d слово</string>
+			<key>few</key>
+			<string>%d слова</string>
+			<key>many</key>
+			<string>%d слів</string>
+			<key>other</key>
+			<string>%d слова</string>
+		</dict>
+		<key>characters</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d символ</string>
+			<key>few</key>
+			<string>%d символи</string>
+			<key>many</key>
+			<string>%d символів</string>
+			<key>other</key>
+			<string>%d символу</string>
+		</dict>
+	</dict>
+	<key>days_until_deletion_format</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@days@</string>
+		<key>days</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d день до остаточного видалення</string>
+			<key>few</key>
+			<string>%d дні до остаточного видалення</string>
+			<key>many</key>
+			<string>%d днів до остаточного видалення</string>
+			<key>other</key>
+			<string>%d дня до остаточного видалення</string>
+		</dict>
+	</dict>
+</dict>
+</plist>

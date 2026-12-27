@@ -1,0 +1,11 @@
+/* Settings app. The keys are the English texts in Root.plist; the wording matches the app's own settings. */
+"Editor Font" = "גופן העורך";
+"Font Style" = "סגנון גופן";
+"System" = "מערכת";
+"Monospaced" = "רוחב אחיד";
+"Serif" = "סריף";
+"Font Size" = "גודל גופן";
+"Small (14)" = "קטן (14)";
+"Medium (16)" = "בינוני (16)";
+"Large (18)" = "גדול (18)";
+"Extra Large (20)" = "גדול מאוד (20)";

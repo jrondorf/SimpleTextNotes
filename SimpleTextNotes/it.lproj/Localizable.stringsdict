@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>word_count_format</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@words@, %2$#@characters@</string>
+		<key>words</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d parola</string>
+			<key>many</key>
+			<string>%d di parole</string>
+			<key>other</key>
+			<string>%d parole</string>
+		</dict>
+		<key>characters</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d carattere</string>
+			<key>many</key>
+			<string>%d di caratteri</string>
+			<key>other</key>
+			<string>%d caratteri</string>
+		</dict>
+	</dict>
+	<key>days_until_deletion_format</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@days@</string>
+		<key>days</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d giorno alla cancellazione definitiva</string>
+			<key>many</key>
+			<string>%d di giorni alla cancellazione definitiva</string>
+			<key>other</key>
+			<string>%d giorni alla cancellazione definitiva</string>
+		</dict>
+	</dict>
+</dict>
+</plist>

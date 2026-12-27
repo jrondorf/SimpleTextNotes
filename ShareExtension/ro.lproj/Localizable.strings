@@ -32,3 +32,9 @@
 
 /* Button that closes the destination picker */
 "share_done_button" = "Gata";
+
+/* Title of the alert shown when the shared content can't be saved */
+"share_unsupported_title" = "Conținutul nu poate fi salvat";
+
+/* Message of the alert shown when the shared content isn't text or a link, or is too large */
+"share_unsupported_message" = "Într-o notă se pot salva doar text și linkuri, iar textul nu trebuie să fie prea lung.";

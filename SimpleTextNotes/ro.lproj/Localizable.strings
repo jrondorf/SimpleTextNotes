@@ -255,3 +255,30 @@
 
 /* Title of the alert shown when saving the note as a text file failed */
 "export_failed_title" = "Exportul a eșuat";
+
+/* Accessibility label of the text editor holding the note's content */
+"note_content_label" = "Textul notei";
+
+/* Accessibility label shown in place of a note's title while Apple Intelligence generates one */
+"generating_title_label" = "Se generează titlul";
+
+/* Accessibility label of the pin icon on a pinned note in the list */
+"pinned_note_label" = "Fixată";
+
+/* Label of the iCloud indicator and title of its explanation when nobody is signed in to iCloud */
+"icloud_no_account_label" = "Neautentificat în iCloud";
+
+/* Explanation shown when nobody is signed in to iCloud */
+"icloud_no_account_message" = "Notele dvs. sunt salvate doar pe acest dispozitiv. Pentru a le sincroniza cu celelalte dispozitive, autentificați-vă în iCloud în configurările sistemului și activați iCloud pentru Simple Text Notes.";
+
+/* Explanation shown when the last iCloud sync failed */
+"icloud_error_message" = "Ultima sincronizare a eșuat. Notele dvs. sunt salvate pe acest dispozitiv, iar sincronizarea va fi reîncercată automat. Verificați conexiunea la internet și spațiul de stocare iCloud.";
+
+/* Error shown when a note is too long for the language model. Apple Intelligence is an Apple product name; do not translate it. */
+"ai_error_too_long_message" = "Această notă este prea lungă pentru Apple Intelligence. Împărțiți-o în note mai scurte și încercați din nou.";
+
+/* Reassurance in the database error view: nothing was deleted, and the app must not be deleted either */
+"database_error_safe_message" = "Notele dvs. nu au fost șterse. Nu ștergeți aplicația: notele care nu s-au sincronizat încă cu iCloud s-ar pierde.";
+
+/* Button that tries to open the notes database again */
+"retry_button" = "Încearcă din nou";

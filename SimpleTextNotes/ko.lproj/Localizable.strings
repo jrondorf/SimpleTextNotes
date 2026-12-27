@@ -255,3 +255,30 @@
 
 /* Title of the alert shown when saving the note as a text file failed */
 "export_failed_title" = "내보내기 실패";
+
+/* Accessibility label of the text editor holding the note's content */
+"note_content_label" = "메모 텍스트";
+
+/* Accessibility label shown in place of a note's title while Apple Intelligence generates one */
+"generating_title_label" = "제목 생성 중";
+
+/* Accessibility label of the pin icon on a pinned note in the list */
+"pinned_note_label" = "고정됨";
+
+/* Label of the iCloud indicator and title of its explanation when nobody is signed in to iCloud */
+"icloud_no_account_label" = "iCloud에 로그인하지 않음";
+
+/* Explanation shown when nobody is signed in to iCloud */
+"icloud_no_account_message" = "메모가 이 기기에만 저장되어 있습니다. 다른 기기와 동기화하려면 시스템 설정에서 iCloud에 로그인하고 Simple Text Notes의 iCloud를 켜세요.";
+
+/* Explanation shown when the last iCloud sync failed */
+"icloud_error_message" = "마지막 동기화에 실패했습니다. 메모는 이 기기에 저장되어 있으며 동기화는 자동으로 다시 시도됩니다. 인터넷 연결과 iCloud 저장 공간을 확인하세요.";
+
+/* Error shown when a note is too long for the language model. Apple Intelligence is an Apple product name; do not translate it. */
+"ai_error_too_long_message" = "이 메모는 Apple Intelligence로 처리하기에 너무 깁니다. 더 짧은 메모로 나눈 다음 다시 시도하세요.";
+
+/* Reassurance in the database error view: nothing was deleted, and the app must not be deleted either */
+"database_error_safe_message" = "메모는 삭제되지 않았습니다. 앱을 삭제하지 마세요. 아직 iCloud와 동기화되지 않은 메모가 사라집니다.";
+
+/* Button that tries to open the notes database again */
+"retry_button" = "다시 시도";

@@ -255,3 +255,30 @@
 
 /* Title of the alert shown when saving the note as a text file failed */
 "export_failed_title" = "Export Failed";
+
+/* Accessibility label of the text editor holding the note's content */
+"note_content_label" = "Note text";
+
+/* Accessibility label shown in place of a note's title while Apple Intelligence generates one */
+"generating_title_label" = "Generating title";
+
+/* Accessibility label of the pin icon on a pinned note in the list */
+"pinned_note_label" = "Pinned";
+
+/* Label of the iCloud indicator and title of its explanation when nobody is signed in to iCloud */
+"icloud_no_account_label" = "Not Signed In to iCloud";
+
+/* Explanation shown when nobody is signed in to iCloud */
+"icloud_no_account_message" = "Your notes are saved on this device only. To sync them with your other devices, sign in to iCloud in the system settings and turn on iCloud for Simple Text Notes.";
+
+/* Explanation shown when the last iCloud sync failed */
+"icloud_error_message" = "The last sync failed. Your notes are saved on this device, and syncing will be tried again automatically. Check your internet connection and your iCloud storage.";
+
+/* Error shown when a note is too long for the language model. Apple Intelligence is an Apple product name; do not translate it. */
+"ai_error_too_long_message" = "This note is too long for Apple Intelligence. Split it into shorter notes and try again.";
+
+/* Reassurance in the database error view: nothing was deleted, and the app must not be deleted either */
+"database_error_safe_message" = "Your notes have not been deleted. Don't delete the app: notes that haven't synced to iCloud yet would be lost.";
+
+/* Button that tries to open the notes database again */
+"retry_button" = "Try Again";

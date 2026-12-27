@@ -32,3 +32,9 @@
 
 /* Button that closes the destination picker */
 "share_done_button" = "पूर्ण";
+
+/* Title of the alert shown when the shared content can't be saved */
+"share_unsupported_title" = "यह सामग्री सहेजी नहीं जा सकती";
+
+/* Message of the alert shown when the shared content isn't text or a link, or is too large */
+"share_unsupported_message" = "नोट में केवल टेक्स्ट और लिंक सहेजे जा सकते हैं, और टेक्स्ट बहुत लंबा नहीं होना चाहिए।";

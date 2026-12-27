@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>word_count_format</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@words@, %2$#@characters@</string>
+		<key>words</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d słowo</string>
+			<key>few</key>
+			<string>%d słowa</string>
+			<key>many</key>
+			<string>%d słów</string>
+			<key>other</key>
+			<string>%d słowa</string>
+		</dict>
+		<key>characters</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d znak</string>
+			<key>few</key>
+			<string>%d znaki</string>
+			<key>many</key>
+			<string>%d znaków</string>
+			<key>other</key>
+			<string>%d znaku</string>
+		</dict>
+	</dict>
+	<key>days_until_deletion_format</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@days@</string>
+		<key>days</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d dzień do trwałego usunięcia</string>
+			<key>few</key>
+			<string>%d dni do trwałego usunięcia</string>
+			<key>many</key>
+			<string>%d dni do trwałego usunięcia</string>
+			<key>other</key>
+			<string>%d dnia do trwałego usunięcia</string>
+		</dict>
+	</dict>
+</dict>
+</plist>

@@ -255,3 +255,30 @@
 
 /* Title of the alert shown when saving the note as a text file failed */
 "export_failed_title" = "Gagal Mengekspor";
+
+/* Accessibility label of the text editor holding the note's content */
+"note_content_label" = "Teks catatan";
+
+/* Accessibility label shown in place of a note's title while Apple Intelligence generates one */
+"generating_title_label" = "Membuat judul";
+
+/* Accessibility label of the pin icon on a pinned note in the list */
+"pinned_note_label" = "Disematkan";
+
+/* Label of the iCloud indicator and title of its explanation when nobody is signed in to iCloud */
+"icloud_no_account_label" = "Belum masuk ke iCloud";
+
+/* Explanation shown when nobody is signed in to iCloud */
+"icloud_no_account_message" = "Catatan Anda hanya tersimpan di perangkat ini. Untuk menyinkronkannya dengan perangkat lain, masuk ke iCloud di pengaturan sistem dan aktifkan iCloud untuk Simple Text Notes.";
+
+/* Explanation shown when the last iCloud sync failed */
+"icloud_error_message" = "Sinkronisasi terakhir gagal. Catatan Anda tersimpan di perangkat ini dan sinkronisasi akan dicoba lagi secara otomatis. Periksa koneksi internet dan penyimpanan iCloud Anda.";
+
+/* Error shown when a note is too long for the language model. Apple Intelligence is an Apple product name; do not translate it. */
+"ai_error_too_long_message" = "Catatan ini terlalu panjang untuk Apple Intelligence. Bagi menjadi beberapa catatan yang lebih pendek, lalu coba lagi.";
+
+/* Reassurance in the database error view: nothing was deleted, and the app must not be deleted either */
+"database_error_safe_message" = "Catatan Anda tidak dihapus. Jangan hapus aplikasi: catatan yang belum disinkronkan dengan iCloud akan hilang.";
+
+/* Button that tries to open the notes database again */
+"retry_button" = "Coba Lagi";

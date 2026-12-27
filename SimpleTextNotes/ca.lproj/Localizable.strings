@@ -255,3 +255,30 @@
 
 /* Title of the alert shown when saving the note as a text file failed */
 "export_failed_title" = "No s'ha pogut exportar";
+
+/* Accessibility label of the text editor holding the note's content */
+"note_content_label" = "Text de la nota";
+
+/* Accessibility label shown in place of a note's title while Apple Intelligence generates one */
+"generating_title_label" = "S'està generant el títol";
+
+/* Accessibility label of the pin icon on a pinned note in the list */
+"pinned_note_label" = "Fixada";
+
+/* Label of the iCloud indicator and title of its explanation when nobody is signed in to iCloud */
+"icloud_no_account_label" = "Sense sessió iniciada a l'iCloud";
+
+/* Explanation shown when nobody is signed in to iCloud */
+"icloud_no_account_message" = "Les teves notes només es desen en aquest dispositiu. Per sincronitzar-les amb els altres dispositius, inicia la sessió a l'iCloud a la configuració del sistema i activa l'iCloud per a Simple Text Notes.";
+
+/* Explanation shown when the last iCloud sync failed */
+"icloud_error_message" = "L'última sincronització ha fallat. Les teves notes es desen en aquest dispositiu i la sincronització es tornarà a provar automàticament. Comprova la connexió a internet i l'emmagatzematge de l'iCloud.";
+
+/* Error shown when a note is too long for the language model. Apple Intelligence is an Apple product name; do not translate it. */
+"ai_error_too_long_message" = "Aquesta nota és massa llarga per a l'Apple Intelligence. Divideix-la en notes més curtes i torna-ho a provar.";
+
+/* Reassurance in the database error view: nothing was deleted, and the app must not be deleted either */
+"database_error_safe_message" = "Les teves notes no s'han eliminat. No eliminis l'aplicació: es perdrien les notes que encara no s'han sincronitzat amb l'iCloud.";
+
+/* Button that tries to open the notes database again */
+"retry_button" = "Torna-ho a provar";

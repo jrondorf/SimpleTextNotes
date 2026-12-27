@@ -22,7 +22,9 @@
 		AA000001013 /* TitleGenerationState.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000002016 /* TitleGenerationState.swift */; };
 		AA000001014 /* CloudKitSyncMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000002017 /* CloudKitSyncMonitor.swift */; };
 		AA001001001 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = AA001002001 /* Localizable.strings */; };
+		AA000001022 /* PluralText.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000002025 /* PluralText.swift */; };
 		AA000001033 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = AA000002034 /* PrivacyInfo.xcprivacy */; };
+		AA001001002 /* Localizable.stringsdict in Resources */ = {isa = PBXBuildFile; fileRef = AA001003001 /* Localizable.stringsdict */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -109,7 +111,42 @@
 		AA001002033 /* sk */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = sk; path = sk.lproj/Localizable.strings; sourceTree = "<group>"; };
 		AA001002034 /* hr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = hr; path = hr.lproj/Localizable.strings; sourceTree = "<group>"; };
 		AA001002035 /* ca */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ca; path = ca.lproj/Localizable.strings; sourceTree = "<group>"; };
+		AA000002025 /* PluralText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PluralText.swift; sourceTree = "<group>"; };
 		AA000002034 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		AA001003002 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = en; path = en.lproj/Localizable.stringsdict; sourceTree = "<group>"; };
+		AA001003003 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = "zh-Hans"; path = "zh-Hans.lproj/Localizable.stringsdict"; sourceTree = "<group>"; };
+		AA001003004 /* ja */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = ja; path = ja.lproj/Localizable.stringsdict; sourceTree = "<group>"; };
+		AA001003005 /* ko */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = ko; path = ko.lproj/Localizable.stringsdict; sourceTree = "<group>"; };
+		AA001003006 /* de */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = de; path = de.lproj/Localizable.stringsdict; sourceTree = "<group>"; };
+		AA001003007 /* fr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = fr; path = fr.lproj/Localizable.stringsdict; sourceTree = "<group>"; };
+		AA001003008 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = es; path = es.lproj/Localizable.stringsdict; sourceTree = "<group>"; };
+		AA001003009 /* pt */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = pt; path = pt.lproj/Localizable.stringsdict; sourceTree = "<group>"; };
+		AA001003010 /* cs */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = cs; path = cs.lproj/Localizable.stringsdict; sourceTree = "<group>"; };
+		AA001003011 /* da */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = da; path = da.lproj/Localizable.stringsdict; sourceTree = "<group>"; };
+		AA001003012 /* el */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = el; path = el.lproj/Localizable.stringsdict; sourceTree = "<group>"; };
+		AA001003013 /* fi */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = fi; path = fi.lproj/Localizable.stringsdict; sourceTree = "<group>"; };
+		AA001003014 /* hu */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = hu; path = hu.lproj/Localizable.stringsdict; sourceTree = "<group>"; };
+		AA001003015 /* it */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = it; path = it.lproj/Localizable.stringsdict; sourceTree = "<group>"; };
+		AA001003016 /* nb */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = nb; path = nb.lproj/Localizable.stringsdict; sourceTree = "<group>"; };
+		AA001003017 /* nl */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = nl; path = nl.lproj/Localizable.stringsdict; sourceTree = "<group>"; };
+		AA001003018 /* pl */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = pl; path = pl.lproj/Localizable.stringsdict; sourceTree = "<group>"; };
+		AA001003019 /* ro */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = ro; path = ro.lproj/Localizable.stringsdict; sourceTree = "<group>"; };
+		AA001003020 /* ru */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = ru; path = ru.lproj/Localizable.stringsdict; sourceTree = "<group>"; };
+		AA001003021 /* sv */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = sv; path = sv.lproj/Localizable.stringsdict; sourceTree = "<group>"; };
+		AA001003022 /* tr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = tr; path = tr.lproj/Localizable.stringsdict; sourceTree = "<group>"; };
+		AA001003023 /* uk */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = uk; path = uk.lproj/Localizable.stringsdict; sourceTree = "<group>"; };
+		AA001003024 /* zh-Hant */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = "zh-Hant"; path = "zh-Hant.lproj/Localizable.stringsdict"; sourceTree = "<group>"; };
+		AA001003025 /* pt-PT */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = "pt-PT"; path = "pt-PT.lproj/Localizable.stringsdict"; sourceTree = "<group>"; };
+		AA001003026 /* ar */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = ar; path = ar.lproj/Localizable.stringsdict; sourceTree = "<group>"; };
+		AA001003027 /* he */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = he; path = he.lproj/Localizable.stringsdict; sourceTree = "<group>"; };
+		AA001003028 /* hi */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = hi; path = hi.lproj/Localizable.stringsdict; sourceTree = "<group>"; };
+		AA001003029 /* th */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = th; path = th.lproj/Localizable.stringsdict; sourceTree = "<group>"; };
+		AA001003030 /* vi */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = vi; path = vi.lproj/Localizable.stringsdict; sourceTree = "<group>"; };
+		AA001003031 /* id */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = id; path = id.lproj/Localizable.stringsdict; sourceTree = "<group>"; };
+		AA001003032 /* ms */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = ms; path = ms.lproj/Localizable.stringsdict; sourceTree = "<group>"; };
+		AA001003033 /* sk */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = sk; path = sk.lproj/Localizable.stringsdict; sourceTree = "<group>"; };
+		AA001003034 /* hr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = hr; path = hr.lproj/Localizable.stringsdict; sourceTree = "<group>"; };
+		AA001003035 /* ca */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = ca; path = ca.lproj/Localizable.stringsdict; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -176,6 +213,7 @@
 				AA000002011 /* SimpleTextNotes.entitlements */,
 				AA000002013 /* Settings.bundle */,
 				AA001002001 /* Localizable.strings */,
+				AA001003001 /* Localizable.stringsdict */,
 				AA000002034 /* PrivacyInfo.xcprivacy */,
 			);
 			path = SimpleTextNotes;
@@ -195,6 +233,7 @@
 			isa = PBXGroup;
 			children = (
 				AA000002003 /* Note.swift */,
+				AA000002025 /* PluralText.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
@@ -385,6 +424,7 @@
 				AA000001007 /* Assets.xcassets in Resources */,
 				AA000001010 /* Settings.bundle in Resources */,
 				AA001001001 /* Localizable.strings in Resources */,
+				AA001001002 /* Localizable.stringsdict in Resources */,
 				AA000001033 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -413,6 +453,7 @@
 				AA000001011 /* SimpleTextNotesAI.swift in Sources */,
 				AA000001013 /* TitleGenerationState.swift in Sources */,
 				AA000001014 /* CloudKitSyncMonitor.swift in Sources */,
+				AA000001022 /* PluralText.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -479,6 +520,47 @@
 				AA001002035 /* ca */,
 			);
 			name = Localizable.strings;
+			sourceTree = "<group>";
+		};
+		AA001003001 /* Localizable.stringsdict */ = {
+			isa = PBXVariantGroup;
+			children = (
+				AA001003002 /* en */,
+				AA001003003 /* zh-Hans */,
+				AA001003004 /* ja */,
+				AA001003005 /* ko */,
+				AA001003006 /* de */,
+				AA001003007 /* fr */,
+				AA001003008 /* es */,
+				AA001003009 /* pt */,
+				AA001003010 /* cs */,
+				AA001003011 /* da */,
+				AA001003012 /* el */,
+				AA001003013 /* fi */,
+				AA001003014 /* hu */,
+				AA001003015 /* it */,
+				AA001003016 /* nb */,
+				AA001003017 /* nl */,
+				AA001003018 /* pl */,
+				AA001003019 /* ro */,
+				AA001003020 /* ru */,
+				AA001003021 /* sv */,
+				AA001003022 /* tr */,
+				AA001003023 /* uk */,
+				AA001003024 /* zh-Hant */,
+				AA001003025 /* pt-PT */,
+				AA001003026 /* ar */,
+				AA001003027 /* he */,
+				AA001003028 /* hi */,
+				AA001003029 /* th */,
+				AA001003030 /* vi */,
+				AA001003031 /* id */,
+				AA001003032 /* ms */,
+				AA001003033 /* sk */,
+				AA001003034 /* hr */,
+				AA001003035 /* ca */,
+			);
+			name = Localizable.stringsdict;
 			sourceTree = "<group>";
 		};
 /* End PBXVariantGroup section */

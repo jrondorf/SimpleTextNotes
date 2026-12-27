@@ -32,3 +32,9 @@
 
 /* Button that closes the destination picker */
 "share_done_button" = "完成";
+
+/* Title of the alert shown when the shared content can't be saved */
+"share_unsupported_title" = "无法存储此内容";
+
+/* Message of the alert shown when the shared content isn't text or a link, or is too large */
+"share_unsupported_message" = "备忘录中只能存储文本和链接，且文本不能过长。";

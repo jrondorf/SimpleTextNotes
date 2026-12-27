@@ -1,0 +1,11 @@
+/* Settings app. The keys are the English texts in Root.plist; the wording matches the app's own settings. */
+"Editor Font" = "Γραμματοσειρά επεξεργαστή";
+"Font Style" = "Στυλ γραμματοσειράς";
+"System" = "Σύστημα";
+"Monospaced" = "Μονόχωρη";
+"Serif" = "Με πατούρες";
+"Font Size" = "Μέγεθος γραμματοσειράς";
+"Small (14)" = "Μικρό (14)";
+"Medium (16)" = "Μεσαίο (16)";
+"Large (18)" = "Μεγάλο (18)";
+"Extra Large (20)" = "Πολύ μεγάλο (20)";
