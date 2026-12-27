@@ -23,6 +23,11 @@
 		AA000001014 /* CloudKitSyncMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000002017 /* CloudKitSyncMonitor.swift */; };
 		AA001001001 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = AA001002001 /* Localizable.strings */; };
 		AA000001022 /* PluralText.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000002025 /* PluralText.swift */; };
+		AA000001023 /* SharedNotesImporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000002026 /* SharedNotesImporter.swift */; };
+		AA000001025 /* SharedInbox.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000002028 /* SharedInbox.swift */; };
+		AA000001026 /* SharedInbox.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000002028 /* SharedInbox.swift */; };
+		AA000001027 /* SharedText.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000002029 /* SharedText.swift */; };
+		AA000001028 /* SharedText.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000002029 /* SharedText.swift */; };
 		AA000001033 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = AA000002034 /* PrivacyInfo.xcprivacy */; };
 		AA001001002 /* Localizable.stringsdict in Resources */ = {isa = PBXBuildFile; fileRef = AA001003001 /* Localizable.stringsdict */; };
 /* End PBXBuildFile section */
@@ -112,6 +117,9 @@
 		AA001002034 /* hr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = hr; path = hr.lproj/Localizable.strings; sourceTree = "<group>"; };
 		AA001002035 /* ca */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ca; path = ca.lproj/Localizable.strings; sourceTree = "<group>"; };
 		AA000002025 /* PluralText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PluralText.swift; sourceTree = "<group>"; };
+		AA000002026 /* SharedNotesImporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedNotesImporter.swift; sourceTree = "<group>"; };
+		AA000002028 /* SharedInbox.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedInbox.swift; sourceTree = "<group>"; };
+		AA000002029 /* SharedText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedText.swift; sourceTree = "<group>"; };
 		AA000002034 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		AA001003002 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = en; path = en.lproj/Localizable.stringsdict; sourceTree = "<group>"; };
 		AA001003003 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = "zh-Hans"; path = "zh-Hans.lproj/Localizable.stringsdict"; sourceTree = "<group>"; };
@@ -234,6 +242,7 @@
 			children = (
 				AA000002003 /* Note.swift */,
 				AA000002025 /* PluralText.swift */,
+				AA000002026 /* SharedNotesImporter.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
@@ -269,6 +278,8 @@
 		AA000003008 /* Shared */ = {
 			isa = PBXGroup;
 			children = (
+				AA000002028 /* SharedInbox.swift */,
+				AA000002029 /* SharedText.swift */,
 			);
 			path = Shared;
 			sourceTree = "<group>";
@@ -436,6 +447,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				AA000001026 /* SharedInbox.swift in Sources */,
+				AA000001028 /* SharedText.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -454,6 +467,9 @@
 				AA000001013 /* TitleGenerationState.swift in Sources */,
 				AA000001014 /* CloudKitSyncMonitor.swift in Sources */,
 				AA000001022 /* PluralText.swift in Sources */,
+				AA000001023 /* SharedNotesImporter.swift in Sources */,
+				AA000001025 /* SharedInbox.swift in Sources */,
+				AA000001027 /* SharedText.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
