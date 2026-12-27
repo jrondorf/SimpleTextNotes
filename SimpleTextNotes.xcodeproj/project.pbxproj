@@ -22,6 +22,8 @@
 		AA000001013 /* TitleGenerationState.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000002016 /* TitleGenerationState.swift */; };
 		AA000001014 /* CloudKitSyncMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000002017 /* CloudKitSyncMonitor.swift */; };
 		AA001001001 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = AA001002001 /* Localizable.strings */; };
+		AA000001016 /* NoteAssistant.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000002019 /* NoteAssistant.swift */; };
+		AA000001017 /* NoteTitle.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000002020 /* NoteTitle.swift */; };
 		AA000001018 /* NoteEditSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000002021 /* NoteEditSession.swift */; };
 		AA000001021 /* NoteTextInsertion.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000002024 /* NoteTextInsertion.swift */; };
 		AA000001022 /* PluralText.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000002025 /* PluralText.swift */; };
@@ -119,6 +121,8 @@
 		AA001002033 /* sk */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = sk; path = sk.lproj/Localizable.strings; sourceTree = "<group>"; };
 		AA001002034 /* hr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = hr; path = hr.lproj/Localizable.strings; sourceTree = "<group>"; };
 		AA001002035 /* ca */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ca; path = ca.lproj/Localizable.strings; sourceTree = "<group>"; };
+		AA000002019 /* NoteAssistant.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteAssistant.swift; sourceTree = "<group>"; };
+		AA000002020 /* NoteTitle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteTitle.swift; sourceTree = "<group>"; };
 		AA000002021 /* NoteEditSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteEditSession.swift; sourceTree = "<group>"; };
 		AA000002024 /* NoteTextInsertion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteTextInsertion.swift; sourceTree = "<group>"; };
 		AA000002025 /* PluralText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PluralText.swift; sourceTree = "<group>"; };
@@ -261,6 +265,8 @@
 			children = (
 				AA000002014 /* SimpleTextNotesAI.swift */,
 				AA000002016 /* TitleGenerationState.swift */,
+				AA000002019 /* NoteAssistant.swift */,
+				AA000002020 /* NoteTitle.swift */,
 			);
 			path = AI;
 			sourceTree = "<group>";
@@ -475,6 +481,8 @@
 				AA000001011 /* SimpleTextNotesAI.swift in Sources */,
 				AA000001013 /* TitleGenerationState.swift in Sources */,
 				AA000001014 /* CloudKitSyncMonitor.swift in Sources */,
+				AA000001016 /* NoteAssistant.swift in Sources */,
+				AA000001017 /* NoteTitle.swift in Sources */,
 				AA000001018 /* NoteEditSession.swift in Sources */,
 				AA000001021 /* NoteTextInsertion.swift in Sources */,
 				AA000001022 /* PluralText.swift in Sources */,

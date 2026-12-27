@@ -1,34 +1,56 @@
 import Foundation
 import Observation
 
+/// The title generations in progress, by note. Held outside the views so that a task
+/// outlives the editor that started it.
+@MainActor
 @Observable
 final class TitleGenerationState {
     private var generatingNoteIDs: Set<UUID> = []
-    private var tasks: [UUID: Task<Void, Never>] = [:]
+    @ObservationIgnored private var tasks: [UUID: Running] = [:]
 
-    /// Start a generation task for the given note, cancelling any prior task for the same note.
-    func startTask(_ task: Task<Void, Never>, for id: UUID, showIndicator: Bool) {
-        tasks[id]?.cancel()
-        tasks[id] = task
+    private struct Running {
+        /// Tells a task apart from the one that replaced it for the same note.
+        let token: UUID
+        let task: Task<Void, Never>
+    }
+
+    /// Run `operation` for the note, cancelling a generation already under way for it.
+    @discardableResult
+    func start(
+        for id: UUID,
+        showIndicator: Bool,
+        operation: @escaping @MainActor () async -> Void
+    ) -> Task<Void, Never> {
+        tasks[id]?.task.cancel()
+        let token = UUID()
+        let task = Task { @MainActor [weak self] in
+            await operation()
+            self?.finish(id, token: token)
+        }
+        tasks[id] = Running(token: token, task: task)
         if showIndicator {
             generatingNoteIDs.insert(id)
+        } else {
+            generatingNoteIDs.remove(id)
         }
+        return task
     }
 
-    /// Mark generation complete and release the stored task.
-    func markDone(_ id: UUID) {
-        tasks.removeValue(forKey: id)
-        generatingNoteIDs.remove(id)
-    }
-
-    /// Cancel and discard the task for the given note (e.g. note was deleted).
+    /// Cancel and discard the task for the given note (e.g. it was moved to the trash).
     func cancelTask(for id: UUID) {
-        tasks[id]?.cancel()
-        tasks.removeValue(forKey: id)
+        tasks.removeValue(forKey: id)?.task.cancel()
         generatingNoteIDs.remove(id)
     }
 
     func isGenerating(_ id: UUID) -> Bool {
         generatingNoteIDs.contains(id)
+    }
+
+    /// A replaced task must not clear the entry of the one that replaced it.
+    private func finish(_ id: UUID, token: UUID) {
+        guard tasks[id]?.token == token else { return }
+        tasks.removeValue(forKey: id)
+        generatingNoteIDs.remove(id)
     }
 }

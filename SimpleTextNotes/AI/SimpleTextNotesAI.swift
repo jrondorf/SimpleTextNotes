@@ -8,6 +8,8 @@ import FoundationModels
 
 enum SimpleTextNotesAIError: Error {
     case modelUnavailable
+    /// The note doesn't fit into the model's context window.
+    case noteTooLong
     case generationFailed(underlying: Error)
 }
 
@@ -16,6 +18,8 @@ extension SimpleTextNotesAIError: LocalizedError {
         switch self {
         case .modelUnavailable:
             return String(localized: "ai_error_unavailable_message")
+        case .noteTooLong:
+            return String(localized: "ai_error_too_long_message")
         case .generationFailed(let underlying):
             return String(format: String(localized: "ai_error_generation_failed_format"),
                           underlying.localizedDescription)
@@ -39,6 +43,64 @@ enum PrivateCloudComputeConsent: String {
 
     static var current: PrivateCloudComputeConsent {
         UserDefaults.standard.string(forKey: storageKey).flatMap(Self.init(rawValue:)) ?? .undecided
+    }
+}
+
+// MARK: - Models
+
+/// A model that `SimpleTextNotesAI` can ask. Tests use their own.
+@MainActor
+protocol NoteLanguageModel {
+    var isAvailable: Bool { get }
+    func respond(to prompt: String, instructions: String?) async throws -> String
+}
+
+/// Thrown by the Private Cloud Compute model when the daily limit is reached.
+struct PrivateCloudComputeQuotaError: Error {
+    let underlying: Error
+}
+
+/// The on-device system model (iOS 26+, Apple Intelligence enabled, assets downloaded).
+struct OnDeviceNoteModel: NoteLanguageModel {
+    nonisolated init() {}
+
+    var isAvailable: Bool { SimpleTextNotesAI.isOnDeviceModelAvailable }
+
+    func respond(to prompt: String, instructions: String?) async throws -> String {
+#if canImport(FoundationModels)
+        if #available(iOS 26.0, macOS 26.0, *) {
+            let session = instructions.map { LanguageModelSession(instructions: $0) } ?? LanguageModelSession()
+            return try await session.respond(to: prompt).content
+        }
+#endif
+        throw SimpleTextNotesAIError.modelUnavailable
+    }
+}
+
+/// Apple's server model (iOS 27+). It has no idea about consent: only `SimpleTextNotesAI` may
+/// use it, and only after checking.
+struct PrivateCloudNoteModel: NoteLanguageModel {
+    nonisolated init() {}
+
+    var isAvailable: Bool { SimpleTextNotesAI.isPrivateCloudComputeSupported }
+
+    func respond(to prompt: String, instructions: String?) async throws -> String {
+#if canImport(FoundationModels)
+        if #available(iOS 27.0, macOS 27.0, *) {
+            let model = PrivateCloudComputeLanguageModel()
+            let session = instructions.map { LanguageModelSession(model: model, instructions: $0) }
+                ?? LanguageModelSession(model: model)
+            do {
+                return try await session.respond(to: prompt).content
+            } catch let error as PrivateCloudComputeLanguageModel.Error {
+                if case .quotaLimitReached = error {
+                    throw PrivateCloudComputeQuotaError(underlying: error)
+                }
+                throw error
+            }
+        }
+#endif
+        throw SimpleTextNotesAIError.modelUnavailable
     }
 }
 
@@ -81,6 +143,34 @@ final class SimpleTextNotesAI {
         PrivateCloudComputeConsent.current == .granted && isPrivateCloudComputeSupported
     }
 
+    // MARK: - Requests
+
+    private let onDeviceModel: any NoteLanguageModel
+    private let privateCloudModel: any NoteLanguageModel
+    private let consent: () -> PrivateCloudComputeConsent
+
+    init(
+        onDeviceModel: any NoteLanguageModel = OnDeviceNoteModel(),
+        privateCloudModel: any NoteLanguageModel = PrivateCloudNoteModel(),
+        consent: @escaping () -> PrivateCloudComputeConsent = { .current }
+    ) {
+        self.onDeviceModel = onDeviceModel
+        self.privateCloudModel = privateCloudModel
+        self.consent = consent
+    }
+
+    /// Read for every request, so taking the consent back works at once.
+    @MainActor
+    private var mayUsePrivateCloud: Bool {
+        consent() == .granted && privateCloudModel.isAvailable
+    }
+
+    /// Like the static `isAvailable`, for the models this instance uses.
+    @MainActor
+    var isAvailable: Bool {
+        onDeviceModel.isAvailable || mayUsePrivateCloud
+    }
+
     /// Runs a single prompt and returns the trimmed text response.
     ///
     /// Uses Private Cloud Compute when the user consented and it is available, and falls
@@ -94,33 +184,27 @@ final class SimpleTextNotesAI {
         instructions: String? = nil,
         onQuotaLimitReached: (@MainActor () -> Void)? = nil
     ) async throws -> String {
-        guard Self.isAvailable else {
+        guard isAvailable else {
             throw SimpleTextNotesAIError.modelUnavailable
         }
 
-#if canImport(FoundationModels)
-        if #available(iOS 27.0, macOS 27.0, *), Self.usesPrivateCloudCompute {
+        if mayUsePrivateCloud {
             do {
-                let session = Self.makePrivateCloudComputeSession(instructions: instructions)
-                let response = try await session.respond(to: prompt)
-                return response.content.trimmingCharacters(in: .whitespacesAndNewlines)
+                return try await privateCloudModel.respond(to: prompt, instructions: instructions)
+                    .trimmingCharacters(in: .whitespacesAndNewlines)
             } catch {
                 try Task.checkCancellation()
-                if Self.isQuotaLimitError(error) {
+                let quotaError = error as? PrivateCloudComputeQuotaError
+                if quotaError != nil {
                     onQuotaLimitReached?()
                 }
-                guard Self.isOnDeviceModelAvailable else { throw error }
+                guard onDeviceModel.isAvailable else { throw quotaError?.underlying ?? error }
                 Self.logger.error("Private Cloud Compute failed, falling back to on-device model: \(error.localizedDescription, privacy: .public)")
             }
         }
 
-        if #available(iOS 26.0, macOS 26.0, *), Self.isOnDeviceModelAvailable {
-            let session = Self.makeOnDeviceSession(instructions: instructions)
-            let response = try await session.respond(to: prompt)
-            return response.content.trimmingCharacters(in: .whitespacesAndNewlines)
-        }
-#endif
-        throw SimpleTextNotesAIError.modelUnavailable
+        return try await onDeviceModel.respond(to: prompt, instructions: instructions)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     // MARK: - Private Cloud Compute quota
@@ -147,50 +231,29 @@ final class SimpleTextNotesAI {
 #endif
     }
 
-    private static func isQuotaLimitError(_ error: Error) -> Bool {
-#if canImport(FoundationModels)
-        if #available(iOS 27.0, macOS 27.0, *),
-           let pccError = error as? PrivateCloudComputeLanguageModel.Error,
-           case .quotaLimitReached = pccError {
-            return true
-        }
-#endif
-        return false
-    }
-
     // MARK: - Errors
 
     func wrap(_ error: Error) -> SimpleTextNotesAIError {
         if let appError = error as? SimpleTextNotesAIError {
             return appError
         }
-        return .generationFailed(underlying: error)
+        return Self.isTooLongError(error) ? .noteTooLong : .generationFailed(underlying: error)
     }
 
-    // MARK: - Sessions
-
-    private static func normalized(_ instructions: String?) -> String? {
-        guard let instructions,
-              !instructions.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
-        return instructions
-    }
-
+    private static func isTooLongError(_ error: Error) -> Bool {
 #if canImport(FoundationModels)
-    @available(iOS 26.0, macOS 26.0, *)
-    private static func makeOnDeviceSession(instructions: String?) -> LanguageModelSession {
-        if let instructions = normalized(instructions) {
-            return LanguageModelSession(instructions: instructions)
+        if #available(iOS 27.0, macOS 27.0, *),
+           let modelError = error as? LanguageModelError,
+           case .contextSizeExceeded = modelError {
+            return true
         }
-        return LanguageModelSession()
-    }
-
-    @available(iOS 27.0, macOS 27.0, *)
-    private static func makePrivateCloudComputeSession(instructions: String?) -> LanguageModelSession {
-        let model = PrivateCloudComputeLanguageModel()
-        if let instructions = normalized(instructions) {
-            return LanguageModelSession(model: model, instructions: instructions)
+        // iOS 26 throws this one instead; iOS 27 deprecates it.
+        if #available(iOS 26.0, macOS 26.0, *),
+           let generationError = error as? LanguageModelSession.GenerationError,
+           case .exceededContextWindowSize = generationError {
+            return true
         }
-        return LanguageModelSession(model: model)
-    }
 #endif
+        return false
+    }
 }
