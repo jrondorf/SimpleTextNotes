@@ -25,6 +25,8 @@
 		AA000001016 /* NoteAssistant.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000002019 /* NoteAssistant.swift */; };
 		AA000001017 /* NoteTitle.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000002020 /* NoteTitle.swift */; };
 		AA000001018 /* NoteEditSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000002021 /* NoteEditSession.swift */; };
+		AA000001019 /* NoteFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000002022 /* NoteFile.swift */; };
+		AA000001020 /* NoteListOrder.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000002023 /* NoteListOrder.swift */; };
 		AA000001021 /* NoteTextInsertion.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000002024 /* NoteTextInsertion.swift */; };
 		AA000001022 /* PluralText.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000002025 /* PluralText.swift */; };
 		AA000001023 /* SharedNotesImporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000002026 /* SharedNotesImporter.swift */; };
@@ -124,6 +126,8 @@
 		AA000002019 /* NoteAssistant.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteAssistant.swift; sourceTree = "<group>"; };
 		AA000002020 /* NoteTitle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteTitle.swift; sourceTree = "<group>"; };
 		AA000002021 /* NoteEditSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteEditSession.swift; sourceTree = "<group>"; };
+		AA000002022 /* NoteFile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteFile.swift; sourceTree = "<group>"; };
+		AA000002023 /* NoteListOrder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteListOrder.swift; sourceTree = "<group>"; };
 		AA000002024 /* NoteTextInsertion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteTextInsertion.swift; sourceTree = "<group>"; };
 		AA000002025 /* PluralText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PluralText.swift; sourceTree = "<group>"; };
 		AA000002026 /* SharedNotesImporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedNotesImporter.swift; sourceTree = "<group>"; };
@@ -252,6 +256,8 @@
 			children = (
 				AA000002003 /* Note.swift */,
 				AA000002021 /* NoteEditSession.swift */,
+				AA000002022 /* NoteFile.swift */,
+				AA000002023 /* NoteListOrder.swift */,
 				AA000002024 /* NoteTextInsertion.swift */,
 				AA000002025 /* PluralText.swift */,
 				AA000002026 /* SharedNotesImporter.swift */,
@@ -484,6 +490,8 @@
 				AA000001016 /* NoteAssistant.swift in Sources */,
 				AA000001017 /* NoteTitle.swift in Sources */,
 				AA000001018 /* NoteEditSession.swift in Sources */,
+				AA000001019 /* NoteFile.swift in Sources */,
+				AA000001020 /* NoteListOrder.swift in Sources */,
 				AA000001021 /* NoteTextInsertion.swift in Sources */,
 				AA000001022 /* PluralText.swift in Sources */,
 				AA000001023 /* SharedNotesImporter.swift in Sources */,
