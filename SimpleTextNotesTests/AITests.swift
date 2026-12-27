@@ -246,7 +246,9 @@ final class NoteAssistantTests: XCTestCase {
         XCTAssertEqual(note.content, "Text\n\nGenerated")
         XCTAssertFalse(undo.canUndo, "the note isn't on screen")
         XCTAssertFalse(assistant.isImproving(note.id))
-        XCTAssertTrue(assistant.titles.isGenerating(note.id), "the title follows")
+        // The title follows. It may be finished already.
+        while assistant.titles.isGenerating(note.id) { await Task.yield() }
+        XCTAssertEqual(note.title, "Generated")
     }
 
     func testDeletingTheNoteDuringARequest() async throws {
