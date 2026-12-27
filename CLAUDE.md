@@ -263,7 +263,7 @@ respect Dynamic Type — never hardcode a numeric size in the editor.
 ### Sorting and search
 
 Both are client-side in `NoteListOrder.displayed`: filter by the search text over title and
-content (`localizedStandardContains`: ignores case, accents and width), then pinned notes first,
+content (ignoring case, accents and width), then pinned notes first,
 then the active `NoteSortOption`. By title, numbers compare by value and untitled notes come
 last. Deliberate — avoids needing a `@Query` per sort order. It reads only the properties the
 active order needs, because the list updates whenever one of them changes. The trash is sorted by

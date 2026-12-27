@@ -30,9 +30,14 @@ enum NoteListOrder {
             .map(\.note)
     }
 
-    /// Ignores case, accents and character width, like the system's own search fields.
+    /// Ignores case, accents and character width. `localizedStandardContains` only promises the
+    /// first two.
     static func matches(_ searchText: String, in text: String) -> Bool {
-        text.localizedStandardContains(searchText)
+        text.range(
+            of: searchText,
+            options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive],
+            locale: .current
+        ) != nil
     }
 
     private static func sorted<Key>(

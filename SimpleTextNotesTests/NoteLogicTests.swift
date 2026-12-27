@@ -313,6 +313,8 @@ final class NoteFileTests: XCTestCase {
         XCTAssertEqual(name(" .. "), "Untitled")
         XCTAssertEqual(name(""), "Untitled")
         XCTAssertEqual(name("Version 1.2"), "Version 1.2")
+        XCTAssertEqual(name("👩‍💻 می‌خواهم"), "👩‍💻 می‌خواهم", "joiners aren't control characters")
+        XCTAssertEqual(name("a\tb"), "a-b")
     }
 
     func testLongNamesFitInto255Bytes() {

@@ -9,10 +9,15 @@ enum NoteFile {
     /// adds when the name is taken.
     private static let maxNameBytes = 240
 
+    /// Not `CharacterSet.controlCharacters`: that also has the invisible joiners that hold emoji
+    /// and words in Persian or Hindi together.
+    private static let controlCharacters = CharacterSet(charactersIn: "\u{0}"..."\u{1F}")
+        .union(CharacterSet(charactersIn: "\u{7F}"..."\u{9F}"))
+
     /// The note title made safe for a file name, without extension; `fallback` if nothing is
     /// left of it.
     static func name(forTitle title: String, fallback: String) -> String {
-        let unsafe = CharacterSet(charactersIn: "/\\:").union(.newlines).union(.controlCharacters)
+        let unsafe = CharacterSet(charactersIn: "/\\:").union(.newlines).union(controlCharacters)
         let cleaned = title.components(separatedBy: unsafe).joined(separator: "-")
         // A leading dot would hide the file.
         let start = cleaned.drop { $0 == "." || $0.isWhitespace }
