@@ -68,7 +68,7 @@ README.md                        # User-facing overview
 | Target | Bundle ID | iOS min | Swift | Notes |
 |---|---|---|---|---|
 | `SimpleTextNotes` | `de.futural.simpletextnotes` | 26.0 | 5.9 | `SUPPORTS_MACCATALYST = YES`, `MACOSX_DEPLOYMENT_TARGET = 14.0`, `TARGETED_DEVICE_FAMILY = "1,2"` |
-| `ShareExtension` | `de.futural.simpletextnotes.shareextension` | 26.0 | 5.0 | Embedded in the app via the "Embed App Extensions" phase |
+| `ShareExtension` | `de.futural.simpletextnotes.shareextension` | 26.0 | 5.0 | Embedded in the app via the "Embed Foundation Extensions" phase |
 | `SimpleTextNotesTests` | `de.futural.simpletextnotes.tests` | 26.0 | 5.9 | `SUPPORTS_MACCATALYST = NO`; must match the app's iOS min or it can't import the app module |
 
 - `SUPPORTED_PLATFORMS = "iphoneos iphonesimulator"` on every target. **Mac support is Mac
@@ -84,6 +84,8 @@ README.md                        # User-facing overview
   `com.apple.security.network.client`. iOS ignores all three.
 - `aps-environment` is the iOS key for push. The Mac has its own,
   `com.apple.developer.aps-environment`, which the project doesn't set.
+- "Embed Foundation Extensions" is set to "Copy only when installing", so **only archives
+  contain the share extension**. A normal build or test run of the app doesn't embed it.
 - App group: `group.de.futural.simpletextnotes` (app + extension).
   CloudKit container: `iCloud.de.futural.simpletextnotes.v2`.
 

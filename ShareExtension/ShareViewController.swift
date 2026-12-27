@@ -299,7 +299,7 @@ class ShareViewController: UIViewController {
 
             await MainActor.run {
                 if content.isEmpty {
-                    showCannotSave { [weak self] in self?.complete() }
+                    showCannotSave { self.complete() }
                 } else {
                     presentPicker(for: content)
                 }

@@ -58,10 +58,9 @@ final class LocalizationTests: XCTestCase {
         }
     }
 
-    func testPrivacyManifestsAreBundled() throws {
+    /// The app's only: the share extension, with its own manifest, is embedded in archives
+    /// but not in the build that the tests run in.
+    func testPrivacyManifestIsBundled() {
         XCTAssertNotNil(Bundle.main.url(forResource: "PrivacyInfo", withExtension: "xcprivacy"))
-        let plugIns = try XCTUnwrap(Bundle.main.builtInPlugInsURL)
-        let share = plugIns.appendingPathComponent("ShareExtension.appex/PrivacyInfo.xcprivacy")
-        XCTAssertTrue(FileManager.default.fileExists(atPath: share.path))
     }
 }
