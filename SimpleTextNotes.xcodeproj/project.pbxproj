@@ -24,6 +24,7 @@
 		AA001001001 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = AA001002001 /* Localizable.strings */; };
 		AA000001022 /* PluralText.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000002025 /* PluralText.swift */; };
 		AA000001023 /* SharedNotesImporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000002026 /* SharedNotesImporter.swift */; };
+		AA000001024 /* TrashPurge.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000002027 /* TrashPurge.swift */; };
 		AA000001025 /* SharedInbox.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000002028 /* SharedInbox.swift */; };
 		AA000001026 /* SharedInbox.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000002028 /* SharedInbox.swift */; };
 		AA000001027 /* SharedText.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000002029 /* SharedText.swift */; };
@@ -118,6 +119,7 @@
 		AA001002035 /* ca */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ca; path = ca.lproj/Localizable.strings; sourceTree = "<group>"; };
 		AA000002025 /* PluralText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PluralText.swift; sourceTree = "<group>"; };
 		AA000002026 /* SharedNotesImporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedNotesImporter.swift; sourceTree = "<group>"; };
+		AA000002027 /* TrashPurge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrashPurge.swift; sourceTree = "<group>"; };
 		AA000002028 /* SharedInbox.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedInbox.swift; sourceTree = "<group>"; };
 		AA000002029 /* SharedText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedText.swift; sourceTree = "<group>"; };
 		AA000002034 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
@@ -243,6 +245,7 @@
 				AA000002003 /* Note.swift */,
 				AA000002025 /* PluralText.swift */,
 				AA000002026 /* SharedNotesImporter.swift */,
+				AA000002027 /* TrashPurge.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
@@ -468,6 +471,7 @@
 				AA000001014 /* CloudKitSyncMonitor.swift in Sources */,
 				AA000001022 /* PluralText.swift in Sources */,
 				AA000001023 /* SharedNotesImporter.swift in Sources */,
+				AA000001024 /* TrashPurge.swift in Sources */,
 				AA000001025 /* SharedInbox.swift in Sources */,
 				AA000001027 /* SharedText.swift in Sources */,
 			);
