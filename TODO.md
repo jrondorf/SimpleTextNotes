@@ -71,12 +71,12 @@ built by CI, not tried on a device.
   (Xcode manages `aps-environment` per-configuration automatically), or add a check that the
   two files differ only in expected ways.
 
-- [ ] **`CURRENT_PROJECT_VERSION = 1` on every target/configuration** — **[verified]**
+- [x] **`CURRENT_PROJECT_VERSION = 1` on every target/configuration** — **[verified]**
   The build number has never been incremented while `MARKETING_VERSION` reached 1.7. Every
   App Store upload needs a unique build number. *Fix:* bump per upload, or derive it
   (e.g. from the git commit count) in a build phase.
-  **Note:** an Xcode Cloud manifest exists, and Xcode Cloud can set the build number. Left for the
-  owner to decide.
+  **Done:** no change to the project. Xcode Cloud numbers its builds, and App Store Connect uses
+  that number.
 
 - [x] **`scripts/generate_icons.sh` writes to the wrong project** — **[verified]**
   `scripts/generate_icons.sh:7` targets `${REPO_ROOT}/HoroDrift/Assets.xcassets/AppIcon.appiconset`
