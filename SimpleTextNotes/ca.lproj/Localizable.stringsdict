@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>word_count_format</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@words@, %2$#@characters@</string>
+		<key>words</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d paraula</string>
+			<key>many</key>
+			<string>%d de paraules</string>
+			<key>other</key>
+			<string>%d paraules</string>
+		</dict>
+		<key>characters</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d caràcter</string>
+			<key>many</key>
+			<string>%d de caràcters</string>
+			<key>other</key>
+			<string>%d caràcters</string>
+		</dict>
+	</dict>
+	<key>days_until_deletion_format</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@days@</string>
+		<key>days</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d dia fins a l'eliminació permanent</string>
+			<key>many</key>
+			<string>%d de dies fins a l'eliminació permanent</string>
+			<key>other</key>
+			<string>%d dies fins a l'eliminació permanent</string>
+		</dict>
+	</dict>
+</dict>
+</plist>

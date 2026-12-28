@@ -7,6 +7,9 @@ compiled or run. Items marked **[verified]** were confirmed by direct inspection
 contents, key diffs, `project.pbxproj` settings). Items marked **[needs Xcode]** are reasoned
 from the source and must be confirmed on a Mac before acting.
 
+Since then CI compiles the app and runs the unit tests. **Done** below means changed and
+built by CI, not tried on a device.
+
 ---
 
 ## P1 — Correctness bugs
@@ -60,27 +63,33 @@ from the source and must be confirmed on a Mac before acting.
   notifications will not be delivered to Debug builds, so sync only reconciles on launch or
   foreground during development. *Fix:* add `aps-environment = development` to the Debug
   entitlements.
+  **Note:** still open. Check in Xcode whether automatic signing already adds it. The Mac app has its
+  own key, `com.apple.developer.aps-environment`, which no entitlements file sets.
 
 - [ ] **Two divergent entitlements files are easy to desync** — **[verified]**
   The Debug/Release split exists only for that one key. Consider a single entitlements file
   (Xcode manages `aps-environment` per-configuration automatically), or add a check that the
   two files differ only in expected ways.
 
-- [ ] **`CURRENT_PROJECT_VERSION = 1` on every target/configuration** — **[verified]**
+- [x] **`CURRENT_PROJECT_VERSION = 1` on every target/configuration** — **[verified]**
   The build number has never been incremented while `MARKETING_VERSION` reached 1.7. Every
   App Store upload needs a unique build number. *Fix:* bump per upload, or derive it
   (e.g. from the git commit count) in a build phase.
+  **Done:** no change to the project. Xcode Cloud numbers its builds, and App Store Connect uses
+  that number.
 
-- [ ] **`scripts/generate_icons.sh` writes to the wrong project** — **[verified]**
+- [x] **`scripts/generate_icons.sh` writes to the wrong project** — **[verified]**
   `scripts/generate_icons.sh:7` targets `${REPO_ROOT}/HoroDrift/Assets.xcassets/AppIcon.appiconset`
   — a leftover from a different app. Running it creates a stray `HoroDrift/` directory and
   never updates this app's icons. *Fix:* point it at `SimpleTextNotes/Assets.xcassets/…`.
+  **Done:** the path is right, and the script no longer overwrites dark and tinted icons.
 
 - [ ] **Dark and tinted app icons are byte-identical copies of the light icon** — **[verified]**
   `AppIcon-1024.png`, `AppIcon-1024-dark.png`, and `AppIcon-1024-tinted.png` all hash to
   `6013f7eb…`, because `generate_icons.sh:36-37` simply `cp`s them. `Contents.json` declares
   them as real dark/tinted appearance variants, so iOS 18+ shows an unadapted icon in dark and
   tinted modes. *Fix:* author genuine variants (tinted should be a grayscale/monochrome mask).
+  **Note:** still identical; the owner designs the variants.
 
 ## P3 — Performance and data flow
 
@@ -92,38 +101,45 @@ from the source and must be confirmed on a Mac before acting.
   **Done:** `scheduleTimestampUpdate()` coalesces the write for one second and `onDisappear`
   flushes it via `commitTimestampUpdate()`. Not compiled — no Xcode here.
 
-- [ ] **`syncNotesList()` rewrites the full note list to shared `UserDefaults` on every change**
+- [x] **`syncNotesList()` rewrites the full note list to shared `UserDefaults` on every change**
   — **[verified]** `ContentView.swift:57-59` calls it from `onChange(of: notes)`, which fires
   on each edit, serializing every note's id/title/date. *Fix:* debounce, and write only when
   the titles actually changed.
+  **Done:** `AppModel` publishes the list one second after a change, and only if it differs.
 
-- [ ] **Share picker's note list is unbounded and unordered** — **[verified]**
+- [x] **Share picker's note list is unbounded and unordered** — **[verified]**
   `syncNotesList` (`ContentView.swift:120-129`) emits every active note in `@Query` order, and
   `loadNotesList` (`ShareViewController.swift:325-334`) consumes it as-is. With hundreds of
   notes the picker becomes unusable. *Fix:* sort by `updatedAt` descending and cap the export
   (e.g. 50 most recent), ideally with search in the picker.
+  **Done:** newest first, at most 200 notes.
 
-- [ ] **Append-by-id fetches every active note and scans in memory** — **[verified]**
+- [x] **Append-by-id fetches every active note and scans in memory** — **[verified]**
   `ContentView.swift:97-103` builds a `FetchDescriptor` for all non-trashed notes then does
   `first(where: { $0.id == uuid })`. *Fix:* put the id in the predicate.
+  **Done:** `ModelContext.activeNote(id:)` has the id in the predicate.
 
-- [ ] **Trash purge fetches all trashed notes and filters in Swift** — **[verified]**
+- [x] **Trash purge fetches all trashed notes and filters in Swift** — **[verified]**
   `ContentView.swift:70-86`. Acceptable at current scale, but the cutoff belongs in the
   predicate if it can be expressed against the CloudKit-backed store. Purge also runs only in
   `.task` at launch, so a long-running session shows "Pending deletion" rows indefinitely
   (`TrashView.swift:84-89`). *Fix:* also purge on foreground.
+  **Done:** it runs in long sessions too, after each successful iCloud import. The date is still
+  compared in memory, because predicates over an optional date are unreliable.
 
 ## P4 — Duplication and structure
 
-- [ ] **AI title generation is duplicated almost verbatim** — **[verified]**
+- [x] **AI title generation is duplicated almost verbatim** — **[verified]**
   `ContentView.generateAutoTitle` (`:141-166`) and `NoteDetailView.generateTitle` (`:239-264`)
   share the same prompt string and the same `maxTitleLength` / `maxContentLengthForTitleGeneration`
   constants, declared separately in both files. They will drift. *Fix:* move the prompt,
   constants, and the whole routine into `SimpleTextNotesAI`.
+  **Done:** one routine in `NoteAssistant`, prompt and clean-up in `NoteTitle`.
 
-- [ ] **`displayedNotes` filter/sort logic is untestable** — **[verified]**
+- [x] **`displayedNotes` filter/sort logic is untestable** — **[verified]**
   `NoteListView.swift:42-56` holds the search + pin + sort rules inside the view. *Fix:*
   extract to a free function or small type so the sorting rules can be unit-tested.
+  **Done:** extracted to `NoteListOrder`, with tests.
 
 - [ ] **Duplicate static `DateFormatter`** — **[verified]**
   Identical instances in `NoteListView.swift:58-63` and `TrashView.swift:40-45`. Also, a cached
@@ -153,25 +169,29 @@ from the source and must be confirmed on a Mac before acting.
   keys) and replaced every literal. Only the product name in the header bar stays a literal.
   Needs a build to confirm the synchronized group bundles the new `.lproj` folders.
 
-- [ ] **No `.stringsdict` for plurals** — **[verified]**
+- [x] **No `.stringsdict` for plurals** — **[verified]**
   `days_until_deletion_format` is `"%d day(s) until permanent deletion"` and the German is
   `"%d Tag(e) …"` — the `(s)`/`(e)` workaround exists precisely because plurals aren't
   handled. `word_count_format` has the same issue. Slavic locales (cs, pl, ru, uk) need three
   plural forms. *Fix:* add `Localizable.stringsdict` per locale for these two keys.
+  **Done:** added for both keys in all 34 languages.
 
-- [ ] **`Settings.bundle/Root.plist` is English-only** — **[verified]**
+- [x] **`Settings.bundle/Root.plist` is English-only** — **[verified]**
   It declares `StringsTable = Root` but no `Root.strings` exists in any `.lproj`, so the iOS
   Settings pane shows "Editor Font"/"Font Style"/"Small (14)" in English everywhere. *Fix:*
   add `Root.strings` per locale, or drop the Settings bundle in favor of the in-app sheet.
+  **Done:** added `Root.strings` in all 34 languages.
 
-- [ ] **Editor and generating-title indicator lack accessibility labels** — **[verified]**
+- [x] **Editor and generating-title indicator lack accessibility labels** — **[verified]**
   The `TextEditor` (`NoteDetailView.swift:65`) has no label, and `GeneratingTitleView`
   (`NoteListView.swift:4-16`) animates dots that VoiceOver reads as punctuation. *Fix:* add
   `.accessibilityLabel` to both.
+  **Done:** both have labels now.
 
-- [ ] **Empty-titled notes sort first under "Title" sort** — **[verified]**
+- [x] **Empty-titled notes sort first under "Title" sort** — **[verified]**
   `NoteListView.swift:53` compares `a.title` directly, so notes displayed as "Untitled" sort
   as `""` and cluster at the top. *Fix:* sort on the displayed string.
+  **Done:** untitled notes come last.
 
 - [ ] **Inconsistent delete confirmation** — **[verified]**
   `NoteDetailView` confirms before trashing (`:176-186`), but swipe-to-delete in the list
@@ -180,15 +200,18 @@ from the source and must be confirmed on a Mac before acting.
 
 ## P6 — Testing and CI
 
-- [ ] **No CI at all** — **[verified]** `.github/` contains only `copilot-instructions.md`.
+- [x] **No CI at all** — **[verified]** `.github/` contains only `copilot-instructions.md`.
   A macOS Actions workflow running `xcodebuild build` + `test` on PRs would have caught the
   `FetchDescriptor(filter:)` item above. *Fix:* add `.github/workflows/ci.yml`.
+  **Done:** `.github/workflows/build.yml`.
 
-- [ ] **Test coverage is limited to the `Note` model** — **[verified]**
+- [x] **Test coverage is limited to the `Note` model** — **[verified]**
   8 tests, all on construction/persistence/trash-state round-trips. Untested: search + sort +
   pin ordering, the 30-day retention boundary, the share-extension payload contract
   (`notesList` / `pendingSharedNotes` shapes), `SimpleTextNotesAI.wrap`, and
   `TitleGenerationState` task lifecycle. *Fix:* add tests as the logic gets extracted (see P4).
+  **Done:** tests cover sorting and search, the purge rule, the shared inbox, file names, undo,
+  title tasks, and AI fallback and consent with fake models.
 
 - [ ] **No lint/format tooling** — **[verified]** No SwiftLint or swift-format config.
   *Fix:* add one and wire it into CI, or explicitly decide against it.
@@ -198,27 +221,31 @@ from the source and must be confirmed on a Mac before acting.
 
 ## P7 — Repository housekeeping
 
-- [ ] **`.gitignore` covers only `.DS_Store`** — **[verified]**
+- [x] **`.gitignore` covers only `.DS_Store`** — **[verified]**
   `xcuserdata/…/UserInterfaceState.xcuserstate` (~100 KB binary) is tracked and changes on
   every Xcode session; `d2e2e92` is a real commit whose diff is mostly that file. *Fix:* add
   `xcuserdata/`, `build/`, `DerivedData/`, `*.xcuserstate`, and `git rm --cached` the tracked
   ones.
+  **Done:** ignored and no longer tracked.
 
-- [ ] **`README.md` is stale** — **[verified]** Its feature list, project tree, and
+- [x] **`README.md` is stale** — **[verified]** Its feature list, project tree, and
   "iOS 17.0+ / macOS 14.0+ / Xcode 15+" requirements predate trash, AI, settings,
   localization, and the share extension; the app target is now iOS 26.0 and Mac support is
   Catalyst. *Fix:* regenerate from the current state.
+  **Done:** rewritten.
 
-- [ ] **`.github/copilot-instructions.md` has drifted from the code** — **[verified]**
+- [x] **`.github/copilot-instructions.md` has drifted from the code** — **[verified]**
   It describes an inline `CloudSyncMonitor` with `isSyncing` (now `CloudKitSyncMonitor.swift`
   with a four-state enum), a purge predicate that includes the cutoff (now an in-memory
   filter), and `deletedAt`-based queries (now `isTrashed`). *Fix:* update it alongside
   `CLAUDE.md`, or have one file include the other.
+  **Done:** updated.
 
-- [ ] **Only the `ShareExtension` scheme is shared** — **[verified]**
+- [x] **Only the `ShareExtension` scheme is shared** — **[verified]**
   `xcshareddata/xcschemes/` lacks `SimpleTextNotes.xcscheme`, so a fresh clone can't
   `xcodebuild -scheme SimpleTextNotes` until Xcode autocreates it — and CI would need it.
   *Fix:* mark the app scheme shared and commit it.
+  **Done:** `SimpleTextNotes.xcscheme` is shared.
 
 ## P8 — Feature ideas (not defects)
 
@@ -230,4 +257,5 @@ from the source and must be confirmed on a Mac before acting.
       `SimpleTextNotesAI` session wrapper.
 - [ ] Recovery affordance in `DatabaseErrorView` (`SimpleTextNotesApp.swift:33-52`) — it
       currently shows the raw error with no retry or reset path.
+      **Partly done:** it can try again and says that the notes are still there. No reset path, on purpose.
 - [ ] Widgets / Shortcuts (App Intents) for quick capture.

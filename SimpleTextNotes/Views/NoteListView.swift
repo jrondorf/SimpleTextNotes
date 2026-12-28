@@ -11,13 +11,9 @@ private struct GeneratingTitleView: View {
                 .font(.headline)
                 .foregroundStyle(.secondary)
         }
+        // Otherwise VoiceOver reads the changing dots.
+        .accessibilityRepresentation { Text("generating_title_label") }
     }
-}
-
-// MARK: - Sort option
-
-enum NoteSortOption: String {
-    case updatedAt, createdAt, title
 }
 
 // MARK: - NoteListView
@@ -26,10 +22,12 @@ struct NoteListView: View {
     @Query(filter: #Predicate<Note> { $0.isTrashed == false }) private var notes: [Note]
     @Environment(\.modelContext) private var modelContext
     @Environment(TitleGenerationState.self) private var titleGenerationState
+    @Environment(NoteAssistant.self) private var assistant
     @Environment(CloudKitSyncMonitor.self) private var syncMonitor
     @Binding var selectedNote: Note?
     @State private var searchText: String = ""
     @State private var showTrash: Bool = false
+    @State private var showSyncProblem: Bool = false
     @AppStorage("noteSortOption") private var sortOptionRaw: String = NoteSortOption.updatedAt.rawValue
 
     private var sortOption: NoteSortOption {
@@ -37,18 +35,7 @@ struct NoteListView: View {
     }
 
     private var displayedNotes: [Note] {
-        let filtered = searchText.isEmpty ? notes : notes.filter {
-            $0.title.localizedCaseInsensitiveContains(searchText) ||
-            $0.content.localizedCaseInsensitiveContains(searchText)
-        }
-        return filtered.sorted { a, b in
-            if a.isPinned != b.isPinned { return a.isPinned }
-            switch sortOption {
-            case .updatedAt: return a.updatedAt > b.updatedAt
-            case .createdAt: return a.createdAt > b.createdAt
-            case .title:     return a.title.localizedCompare(b.title) == .orderedAscending
-            }
-        }
+        NoteListOrder.displayed(notes, searchText: searchText, sortedBy: sortOption)
     }
 
     private static let dateFormatter: DateFormatter = {
@@ -59,8 +46,10 @@ struct NoteListView: View {
     }()
 
     var body: some View {
+        // Sorted once per update, so that a swiped row's offset means the note it showed.
+        let shownNotes = displayedNotes
         List(selection: $selectedNote) {
-            ForEach(displayedNotes) { note in
+            ForEach(shownNotes) { note in
                 NavigationLink(value: note) {
                     HStack(alignment: .center, spacing: 8) {
                         VStack(alignment: .leading, spacing: 4) {
@@ -80,6 +69,7 @@ struct NoteListView: View {
                             Image(systemName: "pin.fill")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
+                                .accessibilityLabel(Text("pinned_note_label"))
                         }
                     }
                     .padding(.vertical, 4)
@@ -95,20 +85,20 @@ struct NoteListView: View {
                 }
             }
             .onDelete { offsets in
-                let deleted = offsets.map { displayedNotes[$0] }
-                if let selected = selectedNote, deleted.contains(where: { $0.id == selected.id }) {
+                let deleted = offsets.map { shownNotes[$0] }
+                if let selected = selectedNote, deleted.contains(selected) {
                     selectedNote = nil
                 }
                 let now = Date()
                 for note in deleted {
-                    note.deletedAt = now
-                    note.isTrashed = true
+                    note.moveToTrash(at: now)
+                    assistant.noteTrashed(note.id)
                 }
             }
         }
         .onChange(of: notes) { _, updated in
             // Clear selection if the selected note was removed from active notes
-            if let selected = selectedNote, !updated.contains(where: { $0.id == selected.id }) {
+            if let selected = selectedNote, !updated.contains(selected) {
                 selectedNote = nil
             }
         }
@@ -157,6 +147,11 @@ struct NoteListView: View {
             }
             #endif
         }
+        .alert(syncProblem.title, isPresented: $showSyncProblem) {
+            Button("ok_button", role: .cancel) { }
+        } message: {
+            Text(syncProblem.message)
+        }
         .sheet(isPresented: $showTrash) {
             NavigationStack {
                 TrashView()
@@ -182,14 +177,31 @@ struct NoteListView: View {
                 .foregroundStyle(.secondary)
                 .accessibilityLabel(Text("icloud_synced_label"))
         case .error:
-            Image(systemName: "exclamationmark.icloud")
-                .foregroundStyle(.red)
-                .accessibilityLabel(Text("icloud_error_label"))
+            syncProblemButton(systemImage: "exclamationmark.icloud", tint: .red)
+        case .noAccount:
+            syncProblemButton(systemImage: "xmark.icloud", tint: .secondary)
         case .notSyncing:
             Image(systemName: "icloud")
                 .foregroundStyle(.secondary)
                 .accessibilityLabel(Text("icloud_label"))
         }
+    }
+
+    /// What the icon stands for, and what the user can do about it.
+    private var syncProblem: (title: LocalizedStringKey, message: LocalizedStringKey) {
+        syncMonitor.syncState == .noAccount
+            ? ("icloud_no_account_label", "icloud_no_account_message")
+            : ("icloud_error_label", "icloud_error_message")
+    }
+
+    private func syncProblemButton(systemImage: String, tint: Color) -> some View {
+        Button {
+            showSyncProblem = true
+        } label: {
+            Label(syncProblem.title, systemImage: systemImage)
+                .foregroundStyle(tint)
+        }
+        .help(syncProblem.title)
     }
 
     private var trashButton: some View {

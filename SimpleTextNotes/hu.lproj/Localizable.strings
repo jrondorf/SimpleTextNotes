@@ -255,3 +255,30 @@
 
 /* Title of the alert shown when saving the note as a text file failed */
 "export_failed_title" = "Sikertelen exportálás";
+
+/* Accessibility label of the text editor holding the note's content */
+"note_content_label" = "Jegyzet szövege";
+
+/* Accessibility label shown in place of a note's title while Apple Intelligence generates one */
+"generating_title_label" = "Cím létrehozása";
+
+/* Accessibility label of the pin icon on a pinned note in the list */
+"pinned_note_label" = "Rögzítve";
+
+/* Label of the iCloud indicator and title of its explanation when nobody is signed in to iCloud */
+"icloud_no_account_label" = "Nincs bejelentkezve az iCloudba";
+
+/* Explanation shown when nobody is signed in to iCloud */
+"icloud_no_account_message" = "A jegyzetei csak ezen az eszközön vannak mentve. Ha szinkronizálni szeretné őket a többi eszközével, jelentkezzen be az iCloudba a rendszerbeállításokban, és kapcsolja be az iCloudot a Simple Text Notes számára.";
+
+/* Explanation shown when the last iCloud sync failed */
+"icloud_error_message" = "Az utolsó szinkronizálás nem sikerült. A jegyzetei ezen az eszközön vannak mentve, és a szinkronizálás automatikusan újra megtörténik. Ellenőrizze az internetkapcsolatot és az iCloud-tárhelyet.";
+
+/* Error shown when a note is too long for the language model. Apple Intelligence is an Apple product name; do not translate it. */
+"ai_error_too_long_message" = "Ez a jegyzet túl hosszú az Apple Intelligence számára. Ossza fel rövidebb jegyzetekre, és próbálja újra.";
+
+/* Reassurance in the database error view: nothing was deleted, and the app must not be deleted either */
+"database_error_safe_message" = "A jegyzetei nem törlődtek. Ne törölje az alkalmazást: az iClouddal még nem szinkronizált jegyzetek elvesznének.";
+
+/* Button that tries to open the notes database again */
+"retry_button" = "Újra";

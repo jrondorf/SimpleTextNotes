@@ -32,3 +32,9 @@
 
 /* Button that closes the destination picker */
 "share_done_button" = "เสร็จสิ้น";
+
+/* Title of the alert shown when the shared content can't be saved */
+"share_unsupported_title" = "ไม่สามารถบันทึกเนื้อหานี้ได้";
+
+/* Message of the alert shown when the shared content isn't text or a link, or is too large */
+"share_unsupported_message" = "บันทึกลงในโน้ตได้เฉพาะข้อความและลิงก์เท่านั้น และข้อความต้องไม่ยาวเกินไป";

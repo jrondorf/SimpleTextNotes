@@ -32,3 +32,9 @@
 
 /* Button that closes the destination picker */
 "share_done_button" = "Τέλος";
+
+/* Title of the alert shown when the shared content can't be saved */
+"share_unsupported_title" = "Δεν είναι δυνατή η αποθήκευση";
+
+/* Message of the alert shown when the shared content isn't text or a link, or is too large */
+"share_unsupported_message" = "Σε μια σημείωση μπορούν να αποθηκευτούν μόνο κείμενο και σύνδεσμοι, και το κείμενο δεν πρέπει να είναι πολύ μεγάλο.";

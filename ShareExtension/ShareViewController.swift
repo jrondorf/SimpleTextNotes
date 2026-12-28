@@ -104,6 +104,8 @@ struct SharePickerView: View {
             Spacer()
             Text(verbatim: "Simple Text Notes")
                 .font(.headline)
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
             Spacer()
             Button {
                 let action: ShareAction = selectedNoteId.map { .appendToNote(id: $0) } ?? .newNote
@@ -111,6 +113,8 @@ struct SharePickerView: View {
             } label: {
                 Text("share_save_button")
                     .font(.headline)
+                    .lineLimit(1)
+                    .fixedSize()
                     .foregroundStyle(.black)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 8)
@@ -202,9 +206,11 @@ struct SharePickerView: View {
                         if selectedNoteId == nil {
                             Image(systemName: "checkmark")
                                 .foregroundStyle(.tint)
+                                .accessibilityHidden(true)
                         }
                     }
                 }
+                .accessibilityAddTraits(selectedNoteId == nil ? .isSelected : [])
 
                 if !existingNotes.isEmpty {
                     Section("share_existing_notes_label") {
@@ -220,9 +226,11 @@ struct SharePickerView: View {
                                     if selectedNoteId == note.id {
                                         Image(systemName: "checkmark")
                                             .foregroundStyle(.tint)
+                                            .accessibilityHidden(true)
                                     }
                                 }
                             }
+                            .accessibilityAddTraits(selectedNoteId == note.id ? .isSelected : [])
                         }
                     }
                 }
@@ -242,8 +250,8 @@ struct SharePickerView: View {
 
 class ShareViewController: UIViewController {
 
-    private static let isoFormatter = ISO8601DateFormatter()
-    private static let appGroupID = "group.de.futural.simpletextnotes"
+    private let inbox = SharedInbox()
+    private var hasStarted: Bool = false
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -252,6 +260,10 @@ class ShareViewController: UIViewController {
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
+        // Runs again when a full-screen cover closes, as the note picker is on an iPhone in
+        // landscape. A second picker on top would hide the text typed so far.
+        guard !hasStarted else { return }
+        hasStarted = true
         handleSharedContent()
     }
 
@@ -268,15 +280,8 @@ class ShareViewController: UIViewController {
                 var itemLines: [String] = []
 
                 for provider in item.attachments ?? [] {
-                    if provider.hasItemConformingToTypeIdentifier(UTType.plainText.identifier) {
-                        if let text = try? await provider.loadItem(forTypeIdentifier: UTType.plainText.identifier) as? String,
-                           !text.isEmpty {
-                            itemLines.append(text)
-                        }
-                    } else if provider.hasItemConformingToTypeIdentifier(UTType.url.identifier) {
-                        if let url = try? await provider.loadItem(forTypeIdentifier: UTType.url.identifier) as? URL {
-                            itemLines.append(url.absoluteString)
-                        }
+                    if let text = await Self.loadText(from: provider) {
+                        itemLines.append(text)
                     }
                 }
 
@@ -294,7 +299,7 @@ class ShareViewController: UIViewController {
 
             await MainActor.run {
                 if content.isEmpty {
-                    complete()
+                    showCannotSave { self.complete() }
                 } else {
                     presentPicker(for: content)
                 }
@@ -302,16 +307,46 @@ class ShareViewController: UIViewController {
         }
     }
 
+    /// Types tried in order.
+    private static let supportedTypes: [UTType] = [.plainText, .rtf, .url]
+
+    private static func loadText(from provider: NSItemProvider) async -> String? {
+        for type in supportedTypes where provider.hasItemConformingToTypeIdentifier(type.identifier) {
+            let item = try? await provider.loadItem(forTypeIdentifier: type.identifier)
+            if let text = SharedText.text(from: item, type: type) {
+                return text
+            }
+        }
+        return nil
+    }
+
+    /// Says that nothing can be saved, instead of closing without a word.
+    private func showCannotSave(then completion: (() -> Void)? = nil) {
+        let alert = UIAlertController(
+            title: String(localized: "share_unsupported_title"),
+            message: String(localized: "share_unsupported_message"),
+            preferredStyle: .alert
+        )
+        alert.addAction(UIAlertAction(title: String(localized: "share_done_button"), style: .default) { _ in
+            completion?()
+        })
+        present(alert, animated: true)
+    }
+
     private func presentPicker(for content: String) {
-        let existingNotes = loadNotesList()
+        let existingNotes = inbox.publishedNotes()
 
         let hostingController = UIHostingController(
             rootView: SharePickerView(
                 sharedContent: content,
                 existingNotes: existingNotes,
                 onSave: { [weak self] action, additionalText in
-                    self?.saveNote(content: content, additionalText: additionalText, action: action)
-                    self?.complete()
+                    guard let self else { return }
+                    if self.saveNote(content: content, additionalText: additionalText, action: action) {
+                        self.complete()
+                    } else {
+                        self.showCannotSave()
+                    }
                 },
                 onCancel: { [weak self] in
                     self?.complete()
@@ -331,66 +366,18 @@ class ShareViewController: UIViewController {
         hostingController.didMove(toParent: self)
     }
 
-    private func loadNotesList() -> [(id: String, title: String)] {
-        let defaults = UserDefaults(suiteName: Self.appGroupID)
-        guard let list = defaults?.array(forKey: "notesList") as? [[String: String]] else {
-            return []
-        }
-        return list.compactMap { dict in
-            guard let id = dict["id"] else { return nil }
-            return (id: id, title: dict["title"] ?? "")
-        }
-    }
-
-    private func saveNote(content: String, additionalText: String, action: ShareAction) {
+    /// Returns false if the text is too large to hand over.
+    private func saveNote(content: String, additionalText: String, action: ShareAction) -> Bool {
         let trimmed = additionalText.trimmingCharacters(in: .whitespacesAndNewlines)
         let combined = trimmed.isEmpty ? content : trimmed + "\n\n" + content
-
-        var entry: [String: String] = [
-            "content": combined,
-            "timestamp": Self.isoFormatter.string(from: Date())
-        ]
+        let noteID: String?
         switch action {
-        case .newNote:
-            entry["action"] = "new"
-        case .appendToNote(let id):
-            entry["action"] = "append"
-            entry["noteId"] = id
+        case .newNote:               noteID = nil
+        case .appendToNote(let id):  noteID = id
         }
-        // The app drains this list concurrently; coordinate so an append never
-        // races a drain and loses either side's changes.
-        Self.withSharedInboxLock {
-            let defaults = UserDefaults(suiteName: Self.appGroupID)
-            var pending = defaults?.array(forKey: "pendingSharedNotes") as? [[String: String]] ?? []
-            pending.append(entry)
-            defaults?.set(pending, forKey: "pendingSharedNotes")
-        }
-    }
-
-    // MARK: - Shared inbox coordination
-
-    /// Sentinel file in the shared container used to serialize `pendingSharedNotes`
-    /// access between this extension and the app. Mirrored in `ContentView`.
-    private static let sharedInboxLockURL: URL? = FileManager.default
-        .containerURL(forSecurityApplicationGroupIdentifier: ShareViewController.appGroupID)?
-        .appendingPathComponent("pendingSharedNotes.lock")
-
-    private static func withSharedInboxLock(_ body: @escaping () -> Void) {
-        guard let url = sharedInboxLockURL else {
-            body()
-            return
-        }
-        if !FileManager.default.fileExists(atPath: url.path) {
-            FileManager.default.createFile(atPath: url.path, contents: nil)
-        }
-        var didRun = false
-        var coordinationError: NSError?
-        NSFileCoordinator().coordinate(writingItemAt: url, options: [], error: &coordinationError) { _ in
-            body()
-            didRun = true
-        }
-        // Coordination itself failed — better an uncoordinated write than a dropped share.
-        if !didRun { body() }
+        guard inbox.add(content: combined, appendingTo: noteID) else { return false }
+        SharedInbox.postChange()
+        return true
     }
 
     private func complete() {

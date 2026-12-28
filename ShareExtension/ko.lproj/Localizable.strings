@@ -32,3 +32,9 @@
 
 /* Button that closes the destination picker */
 "share_done_button" = "완료";
+
+/* Title of the alert shown when the shared content can't be saved */
+"share_unsupported_title" = "이 콘텐츠를 저장할 수 없음";
+
+/* Message of the alert shown when the shared content isn't text or a link, or is too large */
+"share_unsupported_message" = "메모에는 텍스트와 링크만 저장할 수 있으며, 텍스트가 너무 길면 안 됩니다.";

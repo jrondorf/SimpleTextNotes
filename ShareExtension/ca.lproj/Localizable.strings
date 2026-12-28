@@ -32,3 +32,9 @@
 
 /* Button that closes the destination picker */
 "share_done_button" = "Fet";
+
+/* Title of the alert shown when the shared content can't be saved */
+"share_unsupported_title" = "No es pot desar aquest contingut";
+
+/* Message of the alert shown when the shared content isn't text or a link, or is too large */
+"share_unsupported_message" = "En una nota només es poden desar text i enllaços, i el text no pot ser massa llarg.";

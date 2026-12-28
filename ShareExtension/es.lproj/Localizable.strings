@@ -32,3 +32,9 @@
 
 /* Button that closes the destination picker */
 "share_done_button" = "Listo";
+
+/* Title of the alert shown when the shared content can't be saved */
+"share_unsupported_title" = "No se puede guardar este contenido";
+
+/* Message of the alert shown when the shared content isn't text or a link, or is too large */
+"share_unsupported_message" = "En una nota solo se pueden guardar texto y enlaces, y el texto no debe ser demasiado largo.";

@@ -255,3 +255,30 @@
 
 /* Title of the alert shown when saving the note as a text file failed */
 "export_failed_title" = "Export se nezdařil";
+
+/* Accessibility label of the text editor holding the note's content */
+"note_content_label" = "Text poznámky";
+
+/* Accessibility label shown in place of a note's title while Apple Intelligence generates one */
+"generating_title_label" = "Vytváří se název";
+
+/* Accessibility label of the pin icon on a pinned note in the list */
+"pinned_note_label" = "Připnuto";
+
+/* Label of the iCloud indicator and title of its explanation when nobody is signed in to iCloud */
+"icloud_no_account_label" = "Nejste přihlášeni k iCloudu";
+
+/* Explanation shown when nobody is signed in to iCloud */
+"icloud_no_account_message" = "Vaše poznámky jsou uloženy pouze v tomto zařízení. Chcete-li je synchronizovat s dalšími zařízeními, přihlaste se k iCloudu v nastavení systému a zapněte iCloud pro Simple Text Notes.";
+
+/* Explanation shown when the last iCloud sync failed */
+"icloud_error_message" = "Poslední synchronizace se nezdařila. Vaše poznámky jsou uloženy v tomto zařízení a synchronizace se automaticky zopakuje. Zkontrolujte připojení k internetu a úložiště na iCloudu.";
+
+/* Error shown when a note is too long for the language model. Apple Intelligence is an Apple product name; do not translate it. */
+"ai_error_too_long_message" = "Tato poznámka je pro Apple Intelligence příliš dlouhá. Rozdělte ji na kratší poznámky a zkuste to znovu.";
+
+/* Reassurance in the database error view: nothing was deleted, and the app must not be deleted either */
+"database_error_safe_message" = "Vaše poznámky nebyly smazány. Aplikaci nemažte: poznámky, které se ještě nesynchronizovaly s iCloudem, by byly ztraceny.";
+
+/* Button that tries to open the notes database again */
+"retry_button" = "Zkusit znovu";

@@ -4,7 +4,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 SOURCE_IMAGE="${1:-${REPO_ROOT}/icon.png}"
-APPICON_DIR="${REPO_ROOT}/HoroDrift/Assets.xcassets/AppIcon.appiconset"
+APPICON_DIR="${REPO_ROOT}/SimpleTextNotes/Assets.xcassets/AppIcon.appiconset"
 
 if ! command -v sips >/dev/null 2>&1; then
   echo "Error: sips is required but was not found in PATH." >&2
@@ -25,8 +25,12 @@ resize_icon() {
 }
 
 resize_icon "AppIcon-1024.png" 1024
-cp "${APPICON_DIR}/AppIcon-1024.png" "${APPICON_DIR}/AppIcon-1024-dark.png"
-cp "${APPICON_DIR}/AppIcon-1024.png" "${APPICON_DIR}/AppIcon-1024-tinted.png"
+# Placeholders only: never overwrite dark and tinted icons that were designed by hand.
+for variant in dark tinted; do
+  if [[ ! -f "${APPICON_DIR}/AppIcon-1024-${variant}.png" ]]; then
+    cp "${APPICON_DIR}/AppIcon-1024.png" "${APPICON_DIR}/AppIcon-1024-${variant}.png"
+  fi
+done
 
 resize_icon "AppIcon-mac-16.png" 16
 resize_icon "AppIcon-mac-32.png" 32

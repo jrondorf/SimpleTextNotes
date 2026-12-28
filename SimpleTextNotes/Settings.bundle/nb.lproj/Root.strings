@@ -1,0 +1,11 @@
+/* Settings app. The keys are the English texts in Root.plist; the wording matches the app's own settings. */
+"Editor Font" = "Editorskrift";
+"Font Style" = "Skriftstil";
+"System" = "System";
+"Monospaced" = "Monospace";
+"Serif" = "Serif";
+"Font Size" = "Skriftstørrelse";
+"Small (14)" = "Liten (14)";
+"Medium (16)" = "Middels (16)";
+"Large (18)" = "Stor (18)";
+"Extra Large (20)" = "Ekstra stor (20)";

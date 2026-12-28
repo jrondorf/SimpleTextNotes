@@ -255,3 +255,30 @@
 
 /* Title of the alert shown when saving the note as a text file failed */
 "export_failed_title" = "Xuất không thành công";
+
+/* Accessibility label of the text editor holding the note's content */
+"note_content_label" = "Nội dung ghi chú";
+
+/* Accessibility label shown in place of a note's title while Apple Intelligence generates one */
+"generating_title_label" = "Đang tạo tiêu đề";
+
+/* Accessibility label of the pin icon on a pinned note in the list */
+"pinned_note_label" = "Đã ghim";
+
+/* Label of the iCloud indicator and title of its explanation when nobody is signed in to iCloud */
+"icloud_no_account_label" = "Chưa đăng nhập iCloud";
+
+/* Explanation shown when nobody is signed in to iCloud */
+"icloud_no_account_message" = "Ghi chú của bạn chỉ được lưu trên thiết bị này. Để đồng bộ với các thiết bị khác, hãy đăng nhập iCloud trong cài đặt hệ thống và bật iCloud cho Simple Text Notes.";
+
+/* Explanation shown when the last iCloud sync failed */
+"icloud_error_message" = "Lần đồng bộ gần nhất không thành công. Ghi chú của bạn đã được lưu trên thiết bị này và việc đồng bộ sẽ tự động được thử lại. Hãy kiểm tra kết nối internet và dung lượng iCloud.";
+
+/* Error shown when a note is too long for the language model. Apple Intelligence is an Apple product name; do not translate it. */
+"ai_error_too_long_message" = "Ghi chú này quá dài đối với Apple Intelligence. Hãy chia thành các ghi chú ngắn hơn rồi thử lại.";
+
+/* Reassurance in the database error view: nothing was deleted, and the app must not be deleted either */
+"database_error_safe_message" = "Ghi chú của bạn chưa bị xóa. Đừng xóa ứng dụng: những ghi chú chưa đồng bộ với iCloud sẽ bị mất.";
+
+/* Button that tries to open the notes database again */
+"retry_button" = "Thử lại";

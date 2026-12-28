@@ -32,3 +32,9 @@
 
 /* Button that closes the destination picker */
 "share_done_button" = "OK";
+
+/* Title of the alert shown when the shared content can't be saved */
+"share_unsupported_title" = "Impossible d'enregistrer ce contenu";
+
+/* Message of the alert shown when the shared content isn't text or a link, or is too large */
+"share_unsupported_message" = "Seuls du texte et des liens peuvent être enregistrés dans une note, et le texte ne doit pas être trop long.";

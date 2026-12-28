@@ -1,0 +1,11 @@
+/* Settings app. The keys are the English texts in Root.plist; the wording matches the app's own settings. */
+"Editor Font" = "Szerkesztő betűtípusa";
+"Font Style" = "Betűstílus";
+"System" = "Rendszer";
+"Monospaced" = "Rögzített szélességű";
+"Serif" = "Talpas";
+"Font Size" = "Betűméret";
+"Small (14)" = "Kis (14)";
+"Medium (16)" = "Közepes (16)";
+"Large (18)" = "Nagy (18)";
+"Extra Large (20)" = "Nagyon nagy (20)";

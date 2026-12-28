@@ -255,3 +255,30 @@
 
 /* Title of the alert shown when saving the note as a text file failed */
 "export_failed_title" = "Izvoz nije uspio";
+
+/* Accessibility label of the text editor holding the note's content */
+"note_content_label" = "Tekst bilješke";
+
+/* Accessibility label shown in place of a note's title while Apple Intelligence generates one */
+"generating_title_label" = "Izrada naslova";
+
+/* Accessibility label of the pin icon on a pinned note in the list */
+"pinned_note_label" = "Prikvačeno";
+
+/* Label of the iCloud indicator and title of its explanation when nobody is signed in to iCloud */
+"icloud_no_account_label" = "Niste prijavljeni na iCloud";
+
+/* Explanation shown when nobody is signed in to iCloud */
+"icloud_no_account_message" = "Vaše su bilješke spremljene samo na ovom uređaju. Da biste ih sinkronizirali s drugim uređajima, prijavite se na iCloud u postavkama sustava i uključite iCloud za Simple Text Notes.";
+
+/* Explanation shown when the last iCloud sync failed */
+"icloud_error_message" = "Posljednja sinkronizacija nije uspjela. Vaše su bilješke spremljene na ovom uređaju, a sinkronizacija će se automatski ponoviti. Provjerite internetsku vezu i iCloud pohranu.";
+
+/* Error shown when a note is too long for the language model. Apple Intelligence is an Apple product name; do not translate it. */
+"ai_error_too_long_message" = "Ova je bilješka preduga za Apple Intelligence. Podijelite je na kraće bilješke i pokušajte ponovno.";
+
+/* Reassurance in the database error view: nothing was deleted, and the app must not be deleted either */
+"database_error_safe_message" = "Vaše bilješke nisu izbrisane. Nemojte brisati aplikaciju: bilješke koje još nisu sinkronizirane s iCloudom bile bi izgubljene.";
+
+/* Button that tries to open the notes database again */
+"retry_button" = "Pokušaj ponovno";

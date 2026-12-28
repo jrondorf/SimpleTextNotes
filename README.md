@@ -1,45 +1,46 @@
 # Simple Text Notes
 
-A simple plain text note-taking app built with SwiftUI for iOS, iPadOS, and macOS.
+A plain-text notes app for iPhone, iPad and Mac, built with SwiftUI, SwiftData and CloudKit.
+Apple frameworks only, no external dependencies.
 
 ## Features
 
-- **Master-Detail View** — Browse notes in a sidebar list with a detail editor pane.
-- **Create Notes** — Tap the compose button to create a new note.
-- **Edit Notes** — Title and content are saved automatically as you type.
-- **Swipe to Delete** — Swipe a note in the list to delete it.
-- **Delete from Detail** — Delete the current note using the toolbar trash button.
-- **Copy & Paste** — Toolbar buttons to copy note text to clipboard or paste clipboard contents into the note.
-- **Search** — Search notes by title or content using the built-in search bar.
-- **Persistence** — Notes are stored using SwiftData with automatic iCloud sync via CloudKit.
+- **Notes** — Title and plain text, saved automatically as you type.
+- **iCloud sync** — Notes sync between your devices through your private iCloud database.
+- **Search, sort and pin** — Search titles and text, sort by last change, creation date or title,
+  and keep important notes at the top.
+- **Trash** — Deleted notes stay in the trash for 30 days and can be restored.
+- **Share extension** — Save text and links from other apps as a new note, or add them to an
+  existing one.
+- **Copy, paste, share, print and export** — Export a note as a `.txt` file.
+- **Apple Intelligence** (optional, on supported devices) — Generates titles for untitled notes
+  and can add to a note at the touch of a button. Runs on the device; on iOS 27 and later it can
+  use Private Cloud Compute, but only if you agree.
+- **Editor settings** — Font style and size, with support for Dynamic Type.
+- **34 languages**, including Arabic and Hebrew.
 
 ## Requirements
 
-- Xcode 15+
-- iOS 17.0+ / macOS 14.0+
-- Swift 5.9+
+- iOS or iPadOS 26.0+, or a Mac (the Mac app is built with Mac Catalyst)
+- Xcode 27 to build
 
-## Project Structure
+## Project structure
 
 ```
-SimpleTextNotes/
-├── SimpleTextNotes.xcodeproj/
-├── SimpleTextNotes/
-│   ├── SimpleTextNotesApp.swift     # App entry point
-│   ├── ContentView.swift            # Main NavigationSplitView
-│   ├── Models/
-│   │   └── Note.swift               # Note data model
-│   ├── Views/
-│   │   ├── NoteListView.swift       # Master list view
-│   │   └── NoteDetailView.swift     # Detail editor view
-│   └── Assets.xcassets/
-├── SimpleTextNotesTests/
-│   └── SimpleTextNotesTests.swift   # Unit tests
-└── README.md
+SimpleTextNotes.xcodeproj/   # One project, three targets
+SimpleTextNotes/             # The app: AppModel, Models/, AI/, Views/, translations
+ShareExtension/              # The share extension, with its own translations
+Shared/                      # Code used by both (handing shared text to the app)
+SimpleTextNotesTests/        # Unit tests
+scripts/generate_icons.sh    # Creates the app icon sizes from icon.png
 ```
 
-## Getting Started
+`CLAUDE.md` describes the architecture and the rules in detail, `TODO.md` lists open points.
+
+## Getting started
 
 1. Open `SimpleTextNotes.xcodeproj` in Xcode.
-2. Select a simulator or device target (iPhone, iPad, or My Mac).
-3. Build and run (⌘R).
+2. Select the `SimpleTextNotes` scheme and a simulator, device or My Mac (Mac Catalyst).
+3. Build and run (⌘R), or run the tests (⌘U).
+
+GitHub Actions builds the app for iOS and Mac Catalyst and runs the tests on every pull request.

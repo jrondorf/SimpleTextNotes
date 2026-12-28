@@ -255,3 +255,30 @@
 
 /* Title of the alert shown when saving the note as a text file failed */
 "export_failed_title" = "Не вдалося експортувати";
+
+/* Accessibility label of the text editor holding the note's content */
+"note_content_label" = "Текст нотатки";
+
+/* Accessibility label shown in place of a note's title while Apple Intelligence generates one */
+"generating_title_label" = "Створення заголовка";
+
+/* Accessibility label of the pin icon on a pinned note in the list */
+"pinned_note_label" = "Закріплено";
+
+/* Label of the iCloud indicator and title of its explanation when nobody is signed in to iCloud */
+"icloud_no_account_label" = "Вхід в iCloud не виконано";
+
+/* Explanation shown when nobody is signed in to iCloud */
+"icloud_no_account_message" = "Ваші нотатки збережено лише на цьому пристрої. Щоб синхронізувати їх з іншими пристроями, увійдіть в iCloud у системних налаштуваннях і ввімкніть iCloud для Simple Text Notes.";
+
+/* Explanation shown when the last iCloud sync failed */
+"icloud_error_message" = "Остання синхронізація не вдалася. Ваші нотатки збережено на цьому пристрої, спроба синхронізації повториться автоматично. Перевірте підключення до інтернету та сховище iCloud.";
+
+/* Error shown when a note is too long for the language model. Apple Intelligence is an Apple product name; do not translate it. */
+"ai_error_too_long_message" = "Ця нотатка задовга для Apple Intelligence. Розділіть її на коротші нотатки та спробуйте ще раз.";
+
+/* Reassurance in the database error view: nothing was deleted, and the app must not be deleted either */
+"database_error_safe_message" = "Ваші нотатки не видалено. Не видаляйте програму: нотатки, які ще не синхронізовано з iCloud, буде втрачено.";
+
+/* Button that tries to open the notes database again */
+"retry_button" = "Спробувати ще раз";

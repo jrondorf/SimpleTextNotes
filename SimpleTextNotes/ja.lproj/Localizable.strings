@@ -255,3 +255,30 @@
 
 /* Title of the alert shown when saving the note as a text file failed */
 "export_failed_title" = "書き出しに失敗しました";
+
+/* Accessibility label of the text editor holding the note's content */
+"note_content_label" = "メモの本文";
+
+/* Accessibility label shown in place of a note's title while Apple Intelligence generates one */
+"generating_title_label" = "タイトルを生成中";
+
+/* Accessibility label of the pin icon on a pinned note in the list */
+"pinned_note_label" = "ピン留め済み";
+
+/* Label of the iCloud indicator and title of its explanation when nobody is signed in to iCloud */
+"icloud_no_account_label" = "iCloudにサインインしていません";
+
+/* Explanation shown when nobody is signed in to iCloud */
+"icloud_no_account_message" = "メモはこのデバイスにのみ保存されています。ほかのデバイスと同期するには、システムの設定でiCloudにサインインし、Simple Text NotesのiCloudをオンにしてください。";
+
+/* Explanation shown when the last iCloud sync failed */
+"icloud_error_message" = "前回の同期に失敗しました。メモはこのデバイスに保存されており、同期は自動的に再試行されます。インターネット接続とiCloudストレージを確認してください。";
+
+/* Error shown when a note is too long for the language model. Apple Intelligence is an Apple product name; do not translate it. */
+"ai_error_too_long_message" = "このメモはApple Intelligenceで処理するには長すぎます。短いメモに分けてから、もう一度お試しください。";
+
+/* Reassurance in the database error view: nothing was deleted, and the app must not be deleted either */
+"database_error_safe_message" = "メモは削除されていません。アプリを削除しないでください。iCloudとまだ同期されていないメモが失われます。";
+
+/* Button that tries to open the notes database again */
+"retry_button" = "再試行";

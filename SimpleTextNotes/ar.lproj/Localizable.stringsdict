@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>word_count_format</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@words@، %2$#@characters@</string>
+		<key>words</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>zero</key>
+			<string>%d كلمة</string>
+			<key>one</key>
+			<string>كلمة واحدة</string>
+			<key>two</key>
+			<string>كلمتان</string>
+			<key>few</key>
+			<string>%d كلمات</string>
+			<key>many</key>
+			<string>%d كلمة</string>
+			<key>other</key>
+			<string>%d كلمة</string>
+		</dict>
+		<key>characters</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>zero</key>
+			<string>%d حرف</string>
+			<key>one</key>
+			<string>حرف واحد</string>
+			<key>two</key>
+			<string>حرفان</string>
+			<key>few</key>
+			<string>%d أحرف</string>
+			<key>many</key>
+			<string>%d حرفًا</string>
+			<key>other</key>
+			<string>%d حرف</string>
+		</dict>
+	</dict>
+	<key>days_until_deletion_format</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@days@</string>
+		<key>days</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>zero</key>
+			<string>%d يوم حتى الحذف النهائي</string>
+			<key>one</key>
+			<string>يوم واحد حتى الحذف النهائي</string>
+			<key>two</key>
+			<string>يومان حتى الحذف النهائي</string>
+			<key>few</key>
+			<string>%d أيام حتى الحذف النهائي</string>
+			<key>many</key>
+			<string>%d يومًا حتى الحذف النهائي</string>
+			<key>other</key>
+			<string>%d يوم حتى الحذف النهائي</string>
+		</dict>
+	</dict>
+</dict>
+</plist>

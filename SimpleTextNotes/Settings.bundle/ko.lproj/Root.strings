@@ -1,0 +1,11 @@
+/* Settings app. The keys are the English texts in Root.plist; the wording matches the app's own settings. */
+"Editor Font" = "편집기 글꼴";
+"Font Style" = "글꼴 스타일";
+"System" = "시스템";
+"Monospaced" = "고정폭";
+"Serif" = "세리프";
+"Font Size" = "글꼴 크기";
+"Small (14)" = "작게 (14)";
+"Medium (16)" = "보통 (16)";
+"Large (18)" = "크게 (18)";
+"Extra Large (20)" = "매우 크게 (20)";

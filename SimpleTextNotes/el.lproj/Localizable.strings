@@ -255,3 +255,30 @@
 
 /* Title of the alert shown when saving the note as a text file failed */
 "export_failed_title" = "Η εξαγωγή απέτυχε";
+
+/* Accessibility label of the text editor holding the note's content */
+"note_content_label" = "Κείμενο σημείωσης";
+
+/* Accessibility label shown in place of a note's title while Apple Intelligence generates one */
+"generating_title_label" = "Δημιουργία τίτλου";
+
+/* Accessibility label of the pin icon on a pinned note in the list */
+"pinned_note_label" = "Καρφιτσωμένη";
+
+/* Label of the iCloud indicator and title of its explanation when nobody is signed in to iCloud */
+"icloud_no_account_label" = "Δεν έχετε συνδεθεί στο iCloud";
+
+/* Explanation shown when nobody is signed in to iCloud */
+"icloud_no_account_message" = "Οι σημειώσεις σας είναι αποθηκευμένες μόνο σε αυτή τη συσκευή. Για να τις συγχρονίσετε με τις άλλες συσκευές σας, συνδεθείτε στο iCloud από τις ρυθμίσεις συστήματος και ενεργοποιήστε το iCloud για το Simple Text Notes.";
+
+/* Explanation shown when the last iCloud sync failed */
+"icloud_error_message" = "Ο τελευταίος συγχρονισμός απέτυχε. Οι σημειώσεις σας είναι αποθηκευμένες σε αυτή τη συσκευή και θα γίνει αυτόματα νέα προσπάθεια συγχρονισμού. Ελέγξτε τη σύνδεση στο διαδίκτυο και τον χώρο αποθήκευσης iCloud.";
+
+/* Error shown when a note is too long for the language model. Apple Intelligence is an Apple product name; do not translate it. */
+"ai_error_too_long_message" = "Αυτή η σημείωση είναι πολύ μεγάλη για το Apple Intelligence. Χωρίστε την σε μικρότερες σημειώσεις και δοκιμάστε ξανά.";
+
+/* Reassurance in the database error view: nothing was deleted, and the app must not be deleted either */
+"database_error_safe_message" = "Οι σημειώσεις σας δεν έχουν διαγραφεί. Μη διαγράψετε την εφαρμογή: οι σημειώσεις που δεν έχουν συγχρονιστεί ακόμη με το iCloud θα χαθούν.";
+
+/* Button that tries to open the notes database again */
+"retry_button" = "Δοκιμή ξανά";
