@@ -1,3 +1,4 @@
+import SwiftData
 import XCTest
 @testable import SimpleTextNotes
 
@@ -62,5 +63,27 @@ final class LocalizationTests: XCTestCase {
     /// but not in the build that the tests run in.
     func testPrivacyManifestIsBundled() {
         XCTAssertNotNil(Bundle.main.url(forResource: "PrivacyInfo", withExtension: "xcprivacy"))
+    }
+
+    /// The Mac's menu bar shows the bundle name, Finder and Spotlight the file name.
+    func testAppNameIsSpelledWithSpaces() {
+        XCTAssertEqual(Bundle.main.infoDictionary?["CFBundleName"] as? String, "Simple Text Notes")
+        XCTAssertEqual(Bundle.main.infoDictionary?["CFBundleDisplayName"] as? String, "Simple Text Notes")
+        XCTAssertEqual(Bundle.main.bundleURL.lastPathComponent, "Simple Text Notes.app")
+        XCTAssertEqual(Bundle.main.bundleIdentifier, "de.futural.simpletextnotes")
+    }
+
+    /// Where people's notes are. If this path depended on the app's name, a new name would
+    /// open an empty database.
+    func testDatabaseLocationDoesNotDependOnTheAppName() throws {
+        let configuration = ModelConfiguration(
+            schema: Schema([Note.self]),
+            cloudKitDatabase: .private("iCloud.de.futural.simpletextnotes.v2")
+        )
+        let appGroup = try XCTUnwrap(FileManager.default.containerURL(
+            forSecurityApplicationGroupIdentifier: "group.de.futural.simpletextnotes"
+        ))
+        XCTAssertEqual(configuration.url.standardizedFileURL.path,
+                       appGroup.appendingPathComponent("Library/Application Support/default.store").standardizedFileURL.path)
     }
 }

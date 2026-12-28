@@ -86,6 +86,10 @@ README.md                        # User-facing overview
   `com.apple.developer.aps-environment`, which the project doesn't set.
 - "Embed Foundation Extensions" is set to "Copy only when installing", so **only archives
   contain the share extension**. A normal build or test run of the app doesn't embed it.
+- The app is built as `Simple Text Notes.app` (`PRODUCT_NAME`): the Mac's menu bar, Finder and
+  Spotlight take the name from there, not from `CFBundleDisplayName`. `EXECUTABLE_NAME` and
+  `PRODUCT_MODULE_NAME` stay `SimpleTextNotes`. Keep all three: the test target's `TEST_HOST` and
+  the schemes repeat the file name.
 - App group: `group.de.futural.simpletextnotes` (app + extension).
   CloudKit container: `iCloud.de.futural.simpletextnotes.v2`.
 
@@ -376,7 +380,8 @@ entirely separate from the app's table (a key added to one is not visible to the
 literal `"Simple Text Notes"` in the header bar is the product name (matching
 `INFOPLIST_KEY_CFBundleDisplayName`) and is deliberately not a key — it uses `Text(verbatim:)`
 so it is never looked up. The product name is always spelled with spaces in user-facing text;
-`SimpleTextNotes` without spaces is only the Xcode project, target, directory, and type prefix.
+`SimpleTextNotes` without spaces is only the Xcode project, target, directory, executable, module,
+and type prefix.
 Because `ShareExtension/` is a synchronized root group, new `.lproj` folders are picked up with
 no `project.pbxproj` edit — but they only build for locales listed in the project's
 `knownRegions`.

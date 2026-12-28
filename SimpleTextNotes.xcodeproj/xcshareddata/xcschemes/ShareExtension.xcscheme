@@ -31,7 +31,7 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "AA000007001"
-               BuildableName = "SimpleTextNotes.app"
+               BuildableName = "Simple Text Notes.app"
                BlueprintName = "SimpleTextNotes"
                ReferencedContainer = "container:SimpleTextNotes.xcodeproj">
             </BuildableReference>
@@ -63,7 +63,7 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "AA000007001"
-            BuildableName = "SimpleTextNotes.app"
+            BuildableName = "Simple Text Notes.app"
             BlueprintName = "SimpleTextNotes"
             ReferencedContainer = "container:SimpleTextNotes.xcodeproj">
          </BuildableReference>
@@ -82,7 +82,7 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "AA000007001"
-            BuildableName = "SimpleTextNotes.app"
+            BuildableName = "Simple Text Notes.app"
             BlueprintName = "SimpleTextNotes"
             ReferencedContainer = "container:SimpleTextNotes.xcodeproj">
          </BuildableReference>
