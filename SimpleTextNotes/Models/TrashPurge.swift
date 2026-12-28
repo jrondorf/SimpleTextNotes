@@ -25,9 +25,13 @@ enum TrashPurge {
         return (0...importValidity).contains(now.timeIntervalSince(lastSuccessfulImport))
     }
 
+    /// Days a note stays after its time in the trash is up, shown as "Pending deletion". If it
+    /// was restored on a device that is offline, that device has this long to say so.
+    static let graceDays: Int = 7
+
     static func isExpired(_ note: Note, now: Date = Date()) -> Bool {
         guard note.isTrashed, let deletedAt = note.deletedAt else { return false }
-        let retention = TimeInterval(Note.trashRetentionDays) * 24 * 60 * 60
+        let retention = TimeInterval(Note.trashRetentionDays + graceDays) * 24 * 60 * 60
         return now.timeIntervalSince(deletedAt) > retention
     }
 

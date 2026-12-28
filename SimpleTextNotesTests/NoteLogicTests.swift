@@ -84,10 +84,11 @@ final class TrashPurgeTests: XCTestCase {
             change(note)
         }
         add("active") { _ in }
-        add("expired") { $0.moveToTrash(at: now.addingTimeInterval(-31 * self.day)) }
+        add("expired") { $0.moveToTrash(at: now.addingTimeInterval(-37.1 * self.day)) }
+        add("grace period") { $0.moveToTrash(at: now.addingTimeInterval(-36.9 * self.day)) }
         add("recent") { $0.moveToTrash(at: now.addingTimeInterval(-29 * self.day)) }
         add("restored") {
-            $0.moveToTrash(at: now.addingTimeInterval(-31 * self.day))
+            $0.moveToTrash(at: now.addingTimeInterval(-40 * self.day))
             $0.restoreFromTrash()
         }
         // Trashed by version 1.5, which didn't know isTrashed: shown as an active note.
@@ -98,7 +99,7 @@ final class TrashPurgeTests: XCTestCase {
 
         XCTAssertEqual(try TrashPurge.purge(in: container, now: now), 1)
         let remaining = try context.fetch(FetchDescriptor<Note>()).map(\.title).sorted()
-        XCTAssertEqual(remaining, ["active", "recent", "restored", "undated", "version 1.5"])
+        XCTAssertEqual(remaining, ["active", "grace period", "recent", "restored", "undated", "version 1.5"])
     }
 
     @MainActor

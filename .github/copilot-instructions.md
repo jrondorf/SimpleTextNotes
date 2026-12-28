@@ -131,7 +131,7 @@ class Note {
 - Notes are sorted by the user's chosen sort option (Last Modified / Created Date / Title) with pinned notes always first
 - `deletedAt` and `isTrashed` always change together: use `moveToTrash()` / `restoreFromTrash()`
 - `isPinned` controls whether a note appears at the top of the list regardless of sort order
-- `trashRetentionDays` (30) is the shared constant governing both purge logic and the UI countdown
+- `trashRetentionDays` (30) drives the UI countdown; the purge waits another `TrashPurge.graceDays` (7)
 - `NoteListView` queries only active notes: `@Query(filter: #Predicate { $0.isTrashed == false })`
 
 ## Navigation & Selection
@@ -178,7 +178,7 @@ Notes are soft-deleted (`moveToTrash()`) rather than removed from the store imme
 
 - **Move to trash** — `note.moveToTrash()`; the note disappears from `NoteListView` immediately
 - **`TrashView`** — accessible via a toolbar button in `NoteListView`; lists trashed notes, most recently deleted first, with a countdown of days remaining before permanent deletion; notes with `daysRemaining <= 0` show "Pending deletion" in red; swipe-left to **restore**, swipe-right to open a **confirmation alert** before permanently deleting; both are also in the context menu; tap to read the note via `TrashedNoteDetailView` (read-only, with a Restore button); "Empty Trash" toolbar button purges all trashed notes after confirmation
-- **Purge** — `AppModel` runs `TrashPurge` only shortly after a successful iCloud *import* (or without an iCloud account), because another device may have restored a note in the meantime. Never purge at launch
+- **Purge** — `AppModel` runs `TrashPurge` only shortly after a successful iCloud *import* (or without an iCloud account), because another device may have restored a note in the meantime. Notes go 7 days after the countdown ends, so that a restore on an offline device can still arrive. Never purge at launch
 - **Delete confirmation** — the delete action in `NoteDetailView` shows a confirmation alert before moving the note to trash
 
 ## iCloud Sync Status

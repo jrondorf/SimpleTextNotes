@@ -191,6 +191,8 @@ after the last successful CloudKit *import* event, with none running and the imp
 5 minutes old (`TrashPurge.isAllowed`), and only notes that are expired in the store *and* in
 the main context. If no import ever succeeds, nothing is purged. Without an iCloud account
 (`CKAccountStatus.noAccount`, asked on every activation) the purge needs no import.
+A note goes `TrashPurge.graceDays` (7) after its 30 days are up, so that a restore on a device
+that was offline can still arrive. The trash shows it as "Pending deletion" meanwhile.
 
 ## App architecture
 
@@ -514,5 +516,6 @@ event of the same kind succeeds. `.synced` is transient — `scheduleReturnToIdl
 - `.gitignore` covers `xcuserdata/`, `*.xcuserstate`, `build/` and `DerivedData/`.
 - `.github/copilot-instructions.md` covers the same ground for GitHub Copilot. When you change
   a convention here, update it there too.
-- `CURRENT_PROJECT_VERSION` is 1 everywhere; an Xcode Cloud manifest exists. Ask before changing
-  either.
+- `CURRENT_PROJECT_VERSION` is 1 everywhere and stays that way: Xcode Cloud numbers its builds
+  itself, and App Store Connect uses that number. The next one is set in App Store Connect ▸
+  Xcode Cloud ▸ Settings ▸ Build Number. For the Mac it must be higher than any earlier build.
