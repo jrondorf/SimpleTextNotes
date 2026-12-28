@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-**Simple Text Notes** is a lightweight, cross-platform note-taking app for iOS, iPadOS, and macOS. It is built entirely with native Apple frameworks and has no external dependencies.
+**Simple Text Notes** is a lightweight, cross-platform note-taking app for iOS, iPadOS, and macOS. It is built entirely with native Apple frameworks and has no external dependencies. The built app is `Simple Text Notes.app` (`PRODUCT_NAME`); its executable and module are `SimpleTextNotes`.
 
 ## Tech Stack
 

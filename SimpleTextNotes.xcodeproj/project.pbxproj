@@ -85,7 +85,7 @@
 		AA000002006 /* NoteDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteDetailView.swift; sourceTree = "<group>"; };
 		AA000002007 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		AA000002008 /* SimpleTextNotesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SimpleTextNotesTests.swift; sourceTree = "<group>"; };
-		AA000002009 /* SimpleTextNotes.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SimpleTextNotes.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		AA000002009 /* Simple Text Notes.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Simple Text Notes.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		AA000002010 /* SimpleTextNotesTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SimpleTextNotesTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		AA000002011 /* SimpleTextNotes.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = SimpleTextNotes.entitlements; sourceTree = "<group>"; };
 		AA000002012 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
@@ -255,7 +255,7 @@
 		AA000003003 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				AA000002009 /* SimpleTextNotes.app */,
+				AA000002009 /* Simple Text Notes.app */,
 				AA000002010 /* SimpleTextNotesTests.xctest */,
 				1F4D20462FCB822B003670EB /* ShareExtension.appex */,
 			);
@@ -361,7 +361,7 @@
 			);
 			name = SimpleTextNotes;
 			productName = SimpleTextNotes;
-			productReference = AA000002009 /* SimpleTextNotes.app */;
+			productReference = AA000002009 /* Simple Text Notes.app */;
 			productType = "com.apple.product-type.application";
 		};
 		AA000007002 /* SimpleTextNotesTests */ = {
@@ -833,6 +833,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = BHQVWR45JX;
+				EXECUTABLE_NAME = SimpleTextNotes;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = SimpleTextNotes/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Simple Text Notes";
@@ -852,7 +853,8 @@
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
 				MARKETING_VERSION = 1.7.1;
 				PRODUCT_BUNDLE_IDENTIFIER = de.futural.simpletextnotes;
-				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_MODULE_NAME = SimpleTextNotes;
+				PRODUCT_NAME = "Simple Text Notes";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = YES;
@@ -874,6 +876,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = BHQVWR45JX;
+				EXECUTABLE_NAME = SimpleTextNotes;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = SimpleTextNotes/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Simple Text Notes";
@@ -893,7 +896,8 @@
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
 				MARKETING_VERSION = 1.7.1;
 				PRODUCT_BUNDLE_IDENTIFIER = de.futural.simpletextnotes;
-				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_MODULE_NAME = SimpleTextNotes;
+				PRODUCT_NAME = "Simple Text Notes";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = YES;
@@ -924,7 +928,7 @@
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_VERSION = 5.9;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/SimpleTextNotes.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/SimpleTextNotes";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Simple Text Notes.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/SimpleTextNotes";
 			};
 			name = Debug;
 		};
@@ -947,7 +951,7 @@
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_VERSION = 5.9;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/SimpleTextNotes.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/SimpleTextNotes";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Simple Text Notes.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/SimpleTextNotes";
 			};
 			name = Release;
 		};
